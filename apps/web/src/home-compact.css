@@ -25,3 +25,5 @@ html.dark .home-spend{border:0;box-shadow:none}html.dark .home-movements{border:
 main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 /* El selector de mes de Inicio, blanco como la pastilla de búsqueda y perfil. */
 .home-head .month-selector{background:var(--color-surface);box-shadow:var(--elev-card)}
+/* Inicio: la fila del mes y del perfil, lo más arriba posible. */
+#main .home-head{margin-top:-14px}
