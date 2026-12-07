@@ -31,3 +31,5 @@
  .app-shell:has(.chat-page){padding-top:var(--space-3);padding-bottom:calc(24px + 64px + env(safe-area-inset-bottom) + 12px)}
 }
 .chat-suggestions button{min-height:44px}
+/* La reserva para la barra de pestañas ya la pone .app-shell; main no la repite en el chat. */
+.app-shell:has(.chat-page) main{padding-bottom:0}
