@@ -32,3 +32,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:14px;backgrou
 #main{padding-top:18px}#main .home-head{margin-top:0}
 /* Inicio muestra el día de hoy en la pastilla («7 de diciembre»): la pastilla crece lo justo. */
 .home-head .month-selector{width:auto;min-width:190px;max-width:250px}.home-head .month-selector .month-label{padding-inline:4px}
+/* La pastilla de Inicio se reparte en tres columnas fijas: flecha, texto a su ancho real y flecha. Así el texto nunca se monta sobre las flechas. */
+.home-head .month-selector{display:inline-grid;grid-template-columns:40px max-content 40px;width:auto;min-width:0;max-width:none;flex-shrink:0;padding:0 2px}.home-head .month-selector .month-label{flex:none;min-width:max-content;padding-inline:6px}
+/* Inicio termina en los movimientos: sin pie de página. */
+.app-shell:has(.home-page) .app-footer{display:none}
