@@ -73,6 +73,22 @@ test('shortcut stores the event for the token owner', async () => {
   assert.ok(calls[1].path.includes('user_id=eq.u1'));
   assert.equal(calls[3].body.user_id, 'u1');
   assert.equal(res.body.transaction.amountCents, 1234);
+  assert.match(res.body.aviso, /^−12,34 € en .+ · por revisar$/);
+});
+
+test('shortcut stores a bank notification as income with its bank and origin', async () => {
+  const calls = mockFetch([
+    ['rest/v1/shortcut_tokens', () => [200, [{ user_id: 'u1' }]]],
+    ['rest/v1/shortcut_events?', () => [200, []]],
+    ['rest/v1/shortcut_events', (_p, o) => [201, [{ ...JSON.parse(o.body) }]]],
+  ]);
+  const res = response(); await shortcut(shortcutRequest(`Bearer ${token}`, { origen: 'notificacion', app: 'BBVA', titulo: 'Bizum', texto: 'Juan te ha enviado un Bizum de 20,00 €' }), res);
+  assert.equal(res.statusCode, 201);
+  const saved = calls.at(-1).body;
+  assert.deepEqual([saved.kind, saved.origin, saved.bank, saved.amount_cents, saved.merchant], ['income', 'notificacion', 'BBVA', 2000, 'Bizum de Juan']);
+  assert.equal(res.body.transaction.type, 'income');
+  assert.equal(res.body.aviso, '+20,00 € de Bizum de Juan · por revisar');
+  assert.ok(!calls.some(c => c.path.includes('origin=neq.')), 'income is never treated as a duplicate');
 });
 
 test('shortcut ignores notifications without movements', async () => {

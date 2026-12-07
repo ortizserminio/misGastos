@@ -60,11 +60,19 @@ Primero probar receptor, banco y duplicados con el simulador local y datos sint�
 
 Referencias: [Apple: disparadores de transacciones](https://support.apple.com/en-bh/guide/shortcuts/apd65c67538a/ios), [Apple: peticiones API desde Atajos](https://support.apple.com/en-lamr/guide/shortcuts/apd58d46713f/ios), [Apple: App Intents](https://developer.apple.com/documentation/appintents).
 
-## Notificaciones del banco (iOS 27)
+## Avisos de los bancos (iOS 27)
 
-En Atajos, crea una automatización **Notificación** para N26. Elige **Ejecutar inmediatamente** y desactiva «Notificar al ejecutar». Añade **Obtener contenido de URL** con la misma URL y el mismo token Bearer del atajo de Cartera. Usa POST y cuerpo JSON: `origen` = `notificacion`, `app` = `N26`, `titulo` = Entrada del atajo › Título, `subtitulo` = Entrada del atajo › Subtítulo, `texto` = Entrada del atajo › Cuerpo.
+Cartera solo ve los pagos con Apple Pay. Las compras online, los Bizum y las transferencias llegan como avisos de la app del banco. En Atajos, crea una automatización **Notificación** por cada banco (N26, BBVA, Trade Republic u otro). Elige **Ejecutar inmediatamente** y desactiva «Notificar al ejecutar». Añade **Obtener contenido de URL** con la misma URL y el mismo token Bearer del atajo de Cartera. Usa POST y cuerpo JSON: `origen` = `notificacion`, `app` = el nombre del banco tal como quieres verlo en tus cuentas, `titulo` = Entrada del atajo › Título, `subtitulo` = Entrada del atajo › Subtítulo, `texto` = Entrada del atajo › Cuerpo.
 
-Los movimientos quedan pendientes de revisar. Si Apple Pay y N26 notifican el mismo gasto, se descarta el segundo importe coincidente dentro de 20 minutos. Los avisos sin importe y los de seguridad se ignoran.
+El receptor (`parseNotification` en `apps/web/api/shortcut.mjs`) lee el aviso de cualquier banco, en español o en inglés:
+- **Importe:** el primero con euro, delante o detrás (`23,40 €`, `€23.40`, `30,00 EUR`). Un `+` o un `−` delante decide si es ingreso o gasto.
+- **Ingreso o gasto:** por las palabras del aviso («recibido», «te ha enviado», «devolución» frente a «pago», «compra», «cargo», «recibo»).
+- **Comercio o persona:** lo que va detrás de «en», «a», «at» o «to» en los gastos, y de «de» o «from» en los ingresos, cortado antes de «se ha procesado», «con tu tarjeta», la fecha, etc.
+- **Se ignoran:** los avisos sin importe, los códigos, los pagos rechazados y las órdenes de inversión.
+
+Los movimientos quedan pendientes de revisar. Si Apple Pay y el banco avisan del mismo gasto en menos de 3 horas, se apunta una vez. El aviso del banco llega cuando vuelve la cobertura, así que también recoge los pagos que el atajo de Cartera no pudo enviar.
+
+La respuesta incluye `aviso`, una frase corta como `−0,50 € en Moneynet S · por revisar`. En los dos atajos, añade **Obtener valor del diccionario** `aviso` y, si tiene valor, **Mostrar notificación** con él, en lugar de mostrar la respuesta entera.
 .
 .
 .
