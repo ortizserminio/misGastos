@@ -4,7 +4,7 @@ import {FUELS,parseStations,sortStations,distanceKm,nearestProvince,type Point,t
 import './settings.css';
 import './gasolineras.css';
 
-const BASE='https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/';
+const BASE='https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/';
 const KEY='mg-gasolineras';
 const FuelMap=lazy(()=>import('./FuelMap'));
 type Province={IDPovincia:string;Provincia:string};

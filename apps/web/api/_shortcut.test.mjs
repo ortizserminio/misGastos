@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cents, isoDate, input } from './shortcut.mjs';
+import { cents, isoDate, input, parseNotification, aviso } from './shortcut.mjs';
+import handler,{hashToken} from './shortcut.mjs';
+
+test('accepts a personal token without Bearer', async () => {
+  const oldFetch=globalThis.fetch,oldUrl=process.env.SUPABASE_URL,oldKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.SUPABASE_URL='https://example.test';process.env.SUPABASE_SERVICE_ROLE_KEY='test-key';
+  const token='personal-token-123456789012345';
+  globalThis.fetch=async url=>{assert.match(String(url),new RegExp(hashToken(token)));return {ok:true,status:200,text:async()=>JSON.stringify([{user_id:'user-1'}])};};
+  const res={status(code){this.code=code;return this;},setHeader(){return this;},json(body){this.body=body;return this;}};
+  try{await handler({method:'GET',url:'/api/shortcut/health',headers:{authorization:token}},res);assert.equal(res.code,200);assert.equal(res.body.ok,true);}finally{globalThis.fetch=oldFetch;if(oldUrl===undefined)delete process.env.SUPABASE_URL;else process.env.SUPABASE_URL=oldUrl;if(oldKey===undefined)delete process.env.SUPABASE_SERVICE_ROLE_KEY;else process.env.SUPABASE_SERVICE_ROLE_KEY=oldKey;}
+});
+
+test('recognizes the bank in notification text when app is missing',()=>{
+ assert.equal(parseNotification({app:'',titulo:'Compra',subtitulo:'',texto:'Has pagado 12,00 € en TIENDA con tu tarjeta BBVA'})?.bank,'BBVA');
+ assert.equal(parseNotification({app:'',titulo:'Compra',subtitulo:'',texto:'Has pagado 12,00 € en TIENDA'})?.bank,'Banco');
+});
 
 test('accepts amounts as the iPhone Wallet sends them', () => {
   for (const [raw, expected] of [['12,50 €', 1250], ['€12.50', 1250], ['1.234,56 €', 123456], [12.5, 1250], ['-9,00 €', 900], ['2,5', 250]]) assert.equal(cents(raw), expected);
@@ -16,4 +31,44 @@ test('only the amount is required; the rest has safe defaults', () => {
   assert.equal(value.amountCents, 320);
   assert.equal(value.merchant, 'Apple Pay');
   assert.match(value.eventId, /^auto-/);
+});
+test('reads bank movements and ignores informational notifications', () => {
+  const parse = (texto, titulo = '') => parseNotification({ app: 'N26', titulo, subtitulo: '', texto });
+  assert.deepEqual(parse('Has pagado 23,40 € en MERCADONA'), { kind: 'expense', amountCents: 2340, merchant: 'MERCADONA', bank: 'N26' });
+  assert.equal(parse('-12,99 € Vinted', 'Pago con tarjeta')?.amountCents, 1299);
+  assert.deepEqual(parse('Has recibido un Bizum de 20,00 € de Juan'), { kind: 'income', amountCents: 2000, merchant: 'Bizum de Juan', bank: 'N26' });
+  assert.equal(parse('+150,00 € Transferencia recibida')?.kind, 'income');
+  assert.equal(parse('Tu código de verificación es 123456'), null);
+  assert.equal(parse('Tu saldo disponible es 1.234,56 €'), null);
+  assert.equal(parse('Has pagado 1.234,56 € en TIENDA')?.amountCents, 123456);
+});
+// Wording of several banks (synthetic examples, no personal data). The bank is the app the automation listens to.
+test('reads notifications from any bank', () => {
+  const p = (app, texto, titulo = '') => parseNotification({ app, titulo, subtitulo: '', texto });
+  const cases = [
+    // [app, título, texto, tipo, céntimos, comercio]
+    ['N26', '', 'Tu pago de 0,50 € a MNE*95018532Moneynet_S se ha procesado correctamente.', 'expense', 50, 'MNE*95018532Moneynet_S'],
+    ['N26', '', 'Tu pago de 1.234,56 € a AMAZON EU SARL se ha procesado correctamente.', 'expense', 123456, 'AMAZON EU SARL'],
+    ['BBVA', 'Compra con tarjeta', 'Compra con tarjeta ...1234 de 23,40 EUR en MERCADONA el 07/12', 'expense', 2340, 'MERCADONA'],
+    ['BBVA', 'Bizum', 'Juan Pérez te ha enviado un Bizum de 20,00 €', 'income', 2000, 'Bizum de Juan Pérez'],
+    ['BBVA', '', 'Has enviado un Bizum de 10,00 € a Ana', 'expense', 1000, 'Bizum a Ana'],
+    ['BBVA', 'Recibo', 'Recibo de Netflix: 9,99 €', 'expense', 999, 'Netflix'],
+    ['Trade Republic', 'Pago con tarjeta', '12,50 € en Vinted', 'expense', 1250, 'Vinted'],
+    ['Trade Republic', '', 'Has recibido 2,15 € de intereses', 'income', 215, 'intereses'],
+    ['Trade Republic', 'Ingreso recibido', 'Te han hecho una transferencia de 100,00 €', 'income', 10000, 'Transferencia recibida'],
+    ['Revolut', '', 'Has pagado 5 € en Bar Pepe a las 13:00', 'expense', 500, 'Bar Pepe'],
+    ['Revolut', '', 'You paid €23.40 at Mercadona', 'expense', 2340, 'Mercadona'],
+    ['Revolut', '', 'You received €20 from John', 'income', 2000, 'John'],
+    ['CaixaBank', 'Wallapop', '-7,00 €', 'expense', 700, 'Wallapop'],
+    ['Santander', '', 'Se ha realizado una compra de 30,00 EUR en LEROY MERLIN con tu tarjeta', 'expense', 3000, 'LEROY MERLIN'],
+    ['ING', '', 'Devolución de 15,99 € de AMAZON', 'income', 1599, 'AMAZON'],
+  ];
+  for (const [app, titulo, texto, kind, amountCents, merchant] of cases) assert.deepEqual(p(app, texto, titulo), { kind, amountCents, merchant, bank: app }, `${app}: ${texto}`);
+  // Mentions money but nothing moved, or is the Wallet copy of a payment the Wallet shortcut already sends.
+  for (const texto of ['Tu código de compra es 123456 para 20,00 €', 'Tu pago de 5,00 € en BAR ha sido rechazado', 'Orden ejecutada: compra de 2 acciones por 300,00 €', 'Saveback de 1,25 €', 'Tu saldo es 1.000,00 €', 'MNE* 95018532Moneynet_S. Elche, Alicante. 0,50 €', 'Sin importe'])
+    assert.equal(p('Banco', texto), null, texto);
+});
+test('aviso is a short sentence ready to show in a notification', () => {
+  assert.equal(aviso('expense', 50, 'MNE*95018532Moneynet_S'), '−0,50 € en Moneynet S · por revisar');
+  assert.equal(aviso('income', 123456, 'Bizum de Juan'), '+1.234,56 € de Bizum de Juan · por revisar');
 });

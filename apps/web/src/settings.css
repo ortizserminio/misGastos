@@ -1,13 +1,13 @@
-﻿.settings{max-width:640px;margin:0 auto;padding-top:28px}
+.settings{max-width:640px;margin:0 auto;padding-top:28px}
 .set-profile{text-align:center;margin-bottom:26px}.set-profile p{margin:4px 0 0}
-.set-avatar{position:relative;width:112px;height:112px;margin:0 auto 14px;border-radius:50%;background:white;border:1px solid var(--border);display:grid;place-items:center;box-shadow:0 10px 30px var(--color-primary-glow)}
+.set-avatar{position:relative;width:112px;height:112px;margin:0 auto 14px;border-radius:50%;background:var(--color-surface);border:1px solid var(--border);display:grid;place-items:center;box-shadow:0 10px 30px var(--color-primary-glow)}
 .set-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}.set-avatar span{font-size:var(--text-title-s);font-weight:600;color:var(--purple)}
-.set-camera{position:absolute;right:-2px;bottom:4px;margin:0;width:36px;height:36px;border-radius:50%;background:var(--purple);color:white;display:grid;place-items:center;border:3px solid white;cursor:pointer}.set-camera input{display:none}
+.set-camera{position:absolute;right:-2px;bottom:4px;margin:0;width:36px;height:36px;border-radius:50%;background:var(--purple);color:var(--color-on-primary);display:grid;place-items:center;border:3px solid white;cursor:pointer}.set-camera input{display:none}
 .set-name{display:inline-flex;align-items:center;gap:8px;font-size:var(--text-title-l);margin:0}
 .set-inline{display:flex;gap:8px;align-items:flex-end;justify-content:center}.set-inline input{max-width:280px}.set-owner{padding:14px 18px}.set-owner label{flex:1;margin:0}.set-owner input{max-width:none}
-.set-card{background:white;border:1px solid var(--border);border-radius:var(--radius-l);margin-bottom:18px;overflow:hidden}
+.set-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-l);margin-bottom:18px;overflow:hidden;box-shadow:var(--elev-card)}
 .set-card h2{font-size:var(--text-title-s);margin:18px 20px 4px;display:flex;justify-content:space-between;align-items:center}
-.set-badge{background:var(--purple);color:white;font-size:var(--text-caption);letter-spacing:0;padding:5px 12px;border-radius:999px}
+.set-badge{background:var(--purple);color:var(--color-on-primary);font-size:var(--text-caption);letter-spacing:0;padding:5px 12px;border-radius:999px}
 .set-row{display:flex;align-items:center;gap:14px;width:100%;padding:14px 18px;text-align:left;min-height:68px}
 .set-row+.set-row,.set-card>div+div .set-row,.set-owner+.set-row{border-top:1px solid var(--border)}
 button.set-row:hover{background:var(--color-surface-2)}
@@ -20,8 +20,17 @@ button.set-row:hover{background:var(--color-surface-2)}
 .danger{color:var(--color-negative)}
 @media(max-width:760px){.settings{padding-top:12px}.set-label{font-size:var(--text-label)}.set-value{font-size:var(--text-label);max-width:45%}}
 .avatar{overflow:hidden;padding:0}.avatar img{width:100%;height:100%;object-fit:cover}
-.set-themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 18px 18px}.set-themes button{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:72px;padding:10px 4px;border:2px solid var(--color-border-control);border-radius:var(--radius-s);font-size:var(--text-body);font-weight:500}.set-themes button.selected{border-color:var(--color-primary);background:var(--color-primary-soft)}.set-theme-swatch{width:24px;height:24px;border-radius:50%}.set-theme-swatch.violeta{background:var(--color-theme-violet)}.set-theme-swatch.cobalto{background:var(--color-theme-cobalt)}.set-theme-swatch.menta{background:var(--color-theme-mint)}
+.set-themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 18px 18px}.set-themes button{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:72px;padding:10px 4px;border:2px solid var(--color-border-control);border-radius:var(--radius-s);font-size:var(--text-body);font-weight:500}.set-themes button.selected{border-color:var(--color-primary);background:var(--color-primary-soft)}.set-theme-swatch{width:24px;height:24px;border-radius:50%}.set-theme-swatch.pino{background:#0E4A40}.set-theme-swatch.violeta{background:var(--color-theme-violet)}.set-theme-swatch.cobalto{background:var(--color-theme-cobalt)}.set-theme-swatch.menta{background:var(--color-theme-mint)}
 .set-logout{display:block;margin:10px auto 18px;padding:12px 24px;color:var(--color-negative);font-size:var(--text-title-s);font-weight:600}
 .rule-detail{display:block;font-size:var(--text-caption);color:var(--muted);margin-top:2px}
 .rule-builtin summary{padding:18px 20px;font-weight:600;cursor:pointer}
 .set-card h2 span{display:inline-flex;align-items:center;gap:8px}
+/* Textos y botones sueltos dentro de una tarjeta (p. ej. «Avisos en este iPhone») con el mismo margen que los títulos. */
+.set-card>.hint,.set-card>.error{margin:4px 20px 18px}.set-card>button.secondary{margin:4px 20px 18px}
+/* Apariencia: «Modo» como control segmentado de iOS y «Color» debajo. */
+.set-appearance .set-sub{margin:14px 20px 8px;font-size:var(--text-label);font-weight:600;color:var(--color-muted)}.set-modes{display:flex;gap:2px;margin:0 18px;padding:3px;border-radius:12px;background:var(--color-surface-2)}.set-modes button{flex:1;min-height:44px;border-radius:9px;font-size:var(--text-body);font-weight:500;color:var(--color-ink-2);transition:background-color .2s}.set-modes button.selected{background:var(--color-surface);color:var(--color-ink);font-weight:600;box-shadow:0 1px 4px var(--color-shadow-strong)}.set-mode-hint{margin:8px 20px 0;font-size:var(--text-caption);color:var(--color-muted)}
+@media(prefers-reduced-motion:reduce){.set-modes button{transition:none}}
+html.dark .set-modes button.selected{background:#3A423F}
+.shortcut-card{padding:4px 20px 20px}.shortcut-card h2{margin:14px 0 8px}.shortcut-card p{margin:8px 0 14px}.shortcut-card .hint{color:var(--color-muted)}.shortcut-card .set-sub{margin:16px 0 8px;font-size:var(--text-label)}.shortcut-card ol{margin:0 0 12px;padding-left:28px}.shortcut-card li{padding:3px 0}.shortcut-card button{min-height:44px}.shortcut-actions{display:flex;flex-wrap:wrap;gap:10px}.shortcut-link{margin:0 -20px;width:calc(100% + 40px);min-height:56px;color:inherit;text-decoration:none}.shortcut-link:hover{background:var(--color-surface-2)}.shortcut-manual summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}.shortcut-manual label{display:block}.shortcut-manual input{width:100%}.shortcut-manual button{margin-top:8px}.shortcut-card :is(button,a,summary,input):focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}
+
+html.dark .set-card{border-color:var(--border);box-shadow:none}

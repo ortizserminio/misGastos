@@ -5,8 +5,8 @@ if (-not (Test-Path -LiteralPath $edge)) { throw "Microsoft Edge no encontrado: 
 
 $icons = @(
   @{ Source = 'icon-maskable.svg'; Output = 'apple-touch-icon.png'; Size = 180 },
-  @{ Source = 'icon.svg'; Output = 'icon-192.png'; Size = 192 },
-  @{ Source = 'icon.svg'; Output = 'icon-512.png'; Size = 512 },
+  @{ Source = 'icon-dark.svg'; Output = 'icon-192.png'; Size = 192 },
+  @{ Source = 'icon-dark.svg'; Output = 'icon-512.png'; Size = 512 },
   @{ Source = 'icon-maskable.svg'; Output = 'icon-maskable-512.png'; Size = 512 }
 )
 

@@ -153,3 +153,13 @@
 - Límite de 30 preguntas por usuario y día (`chat_usage` y `bump_chat_usage` en `supabase/schema.sql`).
 - Sin clave configurada, el servidor responde 503 y la app muestra el asistente local por reglas de antes.
 - Activación (manual): 1) crear una clave gratuita en Google AI Studio; 2) añadir `GEMINI_API_KEY` en Vercel → Settings → Environment Variables (Production y Preview); 3) ejecutar en el SQL Editor de Supabase el bloque «Chat con IA» del final de `supabase/schema.sql`.
+2026-12-07: Portada Inicio rediseñada con tema Pino, fuente del sistema, movimientos agrupados, acciones rápidas, menú Más y barra flotante de cinco pestañas con Konsta.
+Konsta carga `konsta/react/theme.css` junto a las capas theme/utilities de Tailwind; se omite preflight para conservar el CSS de las demás pantallas. Pasan pruebas web, Vercel, compilación y comprobaciones de contraste, tipografía y altura.
+La revisión visual en navegador queda pendiente: el host del navegador de esta sesión no está disponible.
+
+## Web Push (2026-12-07)
+
+Configura en Vercel `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` (formato `mailto:correo@dominio.com`). Genera el par con `npx web-push generate-vapid-keys`; no guardes las claves en el repositorio. Aplica por separado el bloque `push_subscriptions` de `supabase/schema.sql`.
+2026-12-07: Inicio recupera la revisión condicional, muestra cuatro acciones y abre Añadir en una hoja; Patrimonio ocupa una pestaña.
+Presupuesto, Gastos fijos y Ahorro usan tarjetas y listas agrupadas; el chat se alinea con la barra flotante.
+Pino adapta sus superficies y contraste al modo oscuro; pasan 131 pruebas web, 35 de Vercel, compilación y contraste.

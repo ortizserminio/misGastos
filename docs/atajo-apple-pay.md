@@ -1,65 +1,45 @@
-# Atajo de misGastos: importe, comercio y banco
+# Apuntar pagos solos con misGastos
 
-## Qué está preparado y qué no
+## 1. Para cada persona
 
-La integración de esta entrega usa un receptor HTTP propio. No es una acción nativa de iOS ni un archivo `.shortcut` firmado. En Atajos se configura con acciones estándar de Apple. El servidor local de desarrollo no está accesible desde el iPhone: para uso diario automático hará falta un receptor HTTPS disponible y configurado con seguridad. No se ha desplegado ni probado con pagos reales o teléfono bloqueado.
+1. En Ajustes › Apuntar pagos solos, toca **Copiar mi código**. Guárdalo para instalar los atajos y no lo compartas.
+2. Instala **misGastos Cartera** y **misGastos Avisos** desde los enlaces de la pantalla. Cuando iOS pregunte, pega tu código y toca «Añadir atajo».
+3. En Atajos › Automatización › «+», crea una automatización **Cartera** para tus tarjetas y otra **Notificación** por cada app bancaria. Elige «Ejecutar inmediatamente» y selecciona el atajo correspondiente.
+4. En Ajustes de misGastos, activa **Avisos en este iPhone**. Envía un pago de prueba desde la pantalla y comprueba «Por revisar».
 
-Las capturas de referencia muestran **Importe**, **Comercio** y **Tarjeta o pase**. No acreditan una propiedad bancaria separada. En misGastos `banco` puede ser texto explícito o resolverse mediante una asociación exacta `tarjeta → banco` configurada en Ajustes. Visa y Mastercard no identifican el banco.
+## 2. Para la administradora: crear y compartir los atajos
 
-## Variables del atajo
+Se hace una sola vez en la app Atajos de iOS. Los enlaces compartidos no contienen códigos personales; cada persona pega el suyo durante la instalación.
 
-| Variable misGastos | Valor en Atajos | Ejemplo sintético |
-|---|---|---|
-| importe | Propiedad Importe de Entrada de atajo | `12,50` |
-| comercio | Propiedad Comercio de Entrada de atajo | `Comercio de prueba` |
-| tarjeta | Propiedad Tarjeta o pase, si expone texto utilizable | `Tarjeta de prueba` |
-| banco | Texto fijo si se dedica una automatización a una tarjeta; o se omite y lo resuelve el receptor | `Banco de prueba` |
-| fecha | Fecha formateada `yyyy-MM-dd` | `2026-09-22` |
-| idEvento | UUID generado una sola vez para esa ejecución | UUID sin datos personales |
+### misGastos Cartera
 
-Antes de automatizar, revisar en el dispositivo qué representación entrega Tarjeta o pase y asociarla exactamente. Si no existe esa propiedad o llega vacía, usar una automatización por tarjeta con banco fijo. No asegurar extracción automática de banco sin esta prueba.
+1. Crea un atajo llamado **misGastos Cartera**. Añade la acción **Texto** con `PEGA-AQUÍ-TU-CÓDIGO`.
+2. Añade **Obtener contenido de URL**: URL `https://mis-gastos-virid.vercel.app/api/shortcut`, método **POST** y cabecera `Authorization` con `Bearer ` seguido de la variable **Texto**.
+3. En el cuerpo **JSON**, asigna `importe` = Entrada del atajo › Importe, `comercio` = Entrada del atajo › Comercio y `tarjeta` = Entrada del atajo › Tarjeta o pase.
+4. En los detalles del atajo, activa que reciba entrada: **Transacciones** o **Cualquiera**. No añadas «Mostrar notificación» ni «Mostrar resultado».
 
-## Receta de configuración futura
+### misGastos Avisos
 
-1. En Atajos, crear automatización personal de transacción/Cartera y seleccionar la tarjeta deseada. Los nombres concretos dependen de iOS.
-2. Extraer individualmente Importe y Comercio de la entrada. No enviar el objeto completo como cantidad.
-3. Añadir tarjeta o banco fijo según la tabla. Crear en misGastos la asociación antes de enviar solo tarjeta.
-4. Generar UUID y fecha una vez. Si se implementan reintentos, guardar ese mismo UUID y esa carga, no generar otro.
-5. Usar **Obtener contenido de URL**, método **POST**, sobre `https://TU-RECEPTOR/api/shortcut`. Esta dirección es un marcador, no un servicio existente.
-6. Encabezados: `Content-Type: application/json` y `Authorization: Bearer TU_TOKEN`. Guardar el token en el atajo privado, nunca en la URL ni en un atajo compartido públicamente.
-7. Cuerpo JSON: campos de la tabla. Con `banco` explícito válido no se necesita la asociación de tarjeta; si se envía solo tarjeta y no existe asociación, se rechaza.
-8. Mostrar éxito solo después de una respuesta satisfactoria. Si hay error, conservar datos para corregir/reintentar. No ocultar un 401, 409 o 422 bajo una notificación de éxito.
-9. Configurar ejecución automática únicamente después de comprobar el flujo manual con datos sintéticos. La pantalla local no instala ni activa la automatización del iPhone.
+Crea **misGastos Avisos** con las mismas acciones **Texto** y **Obtener contenido de URL**, URL, método y cabecera. En el cuerpo JSON usa:
 
-Ejemplo sin credenciales:
+| Campo | Valor |
+|---|---|
+| `origen` | `notificacion` |
+| `app` | Entrada del atajo › nombre de la app, si iOS lo ofrece; si no, déjalo vacío |
+| `titulo` | Entrada del atajo › Título |
+| `subtitulo` | Entrada del atajo › Subtítulo |
+| `texto` | Entrada del atajo › Cuerpo |
 
-```json
-{
-  "importe": "12,50",
-  "comercio": "Comercio de prueba",
-  "tarjeta": "Tarjeta de prueba",
-  "banco": "Banco de prueba",
-  "fecha": "2026-09-22",
-  "idEvento": "a3eb0b88-1d60-4912-aa95-4169c9e6b808"
-}
-```
+Si `app` está vacío, el servidor intenta reconocer el banco en el texto. En los detalles del atajo, activa la recepción de entrada y no añadas acciones de notificación o resultado.
 
-## Respuestas y duplicados
+### Compartir y publicar
 
-- `201`: registrado, con ID, importe en céntimos, comercio, banco y fuente `shortcut`.
-- `200` con `duplicate: true`: ese evento ya existía; no crea otro gasto.
-- `401`: token ausente o incorrecto.
-- `409`: mismo ID de evento usado con datos distintos; revisar, no generar otro ID para ocultar el conflicto.
-- `422`: dato inválido o tarjeta sin banco asociado.
+1. En la acción **Texto** de cada atajo, toca **Configurar pregunta de importación** (en Compartir › Opciones o en el «i» del atajo, según iOS). Escribe: «Pega tu código de misGastos».
+2. Usa Compartir › **Copiar enlace de iCloud** para obtener cada enlace.
+3. En Vercel › Settings › Environment Variables, configura `VITE_ATAJO_CARTERA_URL` y `VITE_ATAJO_AVISOS_URL` en **Production** y **Preview**. Después haz **Redeploy**.
 
-La idempotencia protege reintentos del mismo evento. Dos automatizaciones independientes que generen UUID distintos para un mismo pago no se identifican automáticamente como iguales. No instalar dos automatizaciones para la misma tarjeta sin una estrategia común de identificación.
+## 3. Referencia técnica
 
-## Pruebas necesarias para declarar listo el uso diario
+El receptor `POST /api/shortcut` usa `Authorization: Bearer <código>`; también acepta el código sin el prefijo. Para Cartera, `importe` es obligatorio y se admiten `comercio`, `tarjeta`, `banco`, `fecha` e `idEvento`. Para avisos se envían `origen`, `app`, `titulo`, `subtitulo` y `texto`. Los avisos sin movimiento, los pagos rechazados y las órdenes de inversión se ignoran.
 
-Primero probar receptor, banco y duplicados con el simulador local y datos sintéticos. Después elegir alojamiento HTTPS y configurar autenticación, aislamiento de datos, límites y copias. Finalmente comprobar manualmente Atajos en el iPhone: valores disponibles, red, respuesta de error, reintento y ejecución bloqueada. La última prueba depende del dispositivo y no está sustituida por pruebas de escritorio.
-
-Referencias: [Apple: disparadores de transacciones](https://support.apple.com/en-bh/guide/shortcuts/apd65c67538a/ios), [Apple: peticiones API desde Atajos](https://support.apple.com/en-lamr/guide/shortcuts/apd58d46713f/ios), [Apple: App Intents](https://developer.apple.com/documentation/appintents).
-.
-.
-.
-.
+La respuesta es **201** al registrar un movimiento; **200** para un duplicado o aviso ignorado; **401** si el código falta o es incorrecto; **409** si un `idEvento` se reutiliza con otro pago; **422** si el JSON o el importe no es válido. Los reintentos con el mismo `idEvento` se deduplican. Si Cartera y el aviso bancario comunican el mismo gasto y el mismo importe dentro de **3 horas**, se apunta una vez. Los movimientos aceptados llegan a «Por revisar».

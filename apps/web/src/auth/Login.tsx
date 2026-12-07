@@ -1,5 +1,4 @@
 import {useState} from 'react';
-import {Wallet} from 'lucide-react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import './login.css';
 type Mode='login'|'signup'|'forgot'|'recovery';
@@ -17,7 +16,7 @@ export default function Login({db,recovery=false,onRecovered}:{db:SupabaseClient
  });}
  const title={login:'Entra en tu cuenta',signup:'Crea tu cuenta',forgot:'Recupera tu contraseña',recovery:'Elige una contraseña nueva'}[mode];
  const action={login:'Entrar',signup:'Crear cuenta',forgot:'Enviar enlace',recovery:'Guardar contraseña'}[mode];
- return <div className="login-page"><div className="login-brand"><span className="brand-symbol"><Wallet size={26}/></span><span>mis<span className="brand-accent">Gastos</span></span></div>
+ return <div className="login-page"><div className="login-brand"><img className="brand-symbol" src="/icon.svg" alt="" width={40} height={40}/><span>misGastos</span></div>
   <form className="login-card" onSubmit={submit}><h1>{title}</h1>
    {mode==='signup'&&<p>Necesitas el código de invitación que te ha dado quien gestiona la app.</p>}
    {mode!=='recovery'&&<label>Email<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="tu@email.com"/></label>}

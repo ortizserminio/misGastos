@@ -16,3 +16,16 @@ self.addEventListener('fetch',event=>{
   }
  })());
 });
+self.addEventListener('push',event=>{
+ let data={};try{data=event.data?.json()??{};}catch{}
+ event.waitUntil(self.registration.showNotification(data.title||'misGastos',{body:data.body||'',icon:'/icon-192.png',badge:'/icon-192.png',tag:data.tag,data:{url:data.url||'/?ver=revisar'}}));
+});
+self.addEventListener('notificationclick',event=>{
+ event.notification.close();
+ const url=event.notification.data?.url||'/?ver=revisar';
+ event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(windows=>{
+  const app=windows.find(client=>new URL(client.url).origin===self.location.origin);
+  if(app)return app.focus().then(()=>app.postMessage({type:'abrir',url}));
+  return self.clients.openWindow(url);
+ }));
+});

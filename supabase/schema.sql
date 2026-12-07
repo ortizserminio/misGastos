@@ -52,6 +52,24 @@ create policy "shortcut_tokens select own" on public.shortcut_tokens for select 
 create policy "shortcut_tokens insert own" on public.shortcut_tokens for insert to authenticated with check (auth.uid() = user_id);
 create policy "shortcut_tokens delete own" on public.shortcut_tokens for delete to authenticated using (auth.uid() = user_id);
 
+create table if not exists public.push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  user_agent text,
+  created_at timestamptz not null default now()
+);
+create index if not exists push_subscriptions_user_idx on public.push_subscriptions (user_id);
+alter table public.push_subscriptions enable row level security;
+drop policy if exists "push_subscriptions select own" on public.push_subscriptions;
+drop policy if exists "push_subscriptions insert own" on public.push_subscriptions;
+drop policy if exists "push_subscriptions delete own" on public.push_subscriptions;
+create policy "push_subscriptions select own" on public.push_subscriptions for select to authenticated using (auth.uid() = user_id);
+create policy "push_subscriptions insert own" on public.push_subscriptions for insert to authenticated with check (auth.uid() = user_id);
+create policy "push_subscriptions delete own" on public.push_subscriptions for delete to authenticated using (auth.uid() = user_id);
+
 -- Gastos recibidos del atajo: ahora pertenecen a un usuario.
 alter table public.shortcut_events add column if not exists user_id uuid references auth.users on delete cascade;
 create index if not exists shortcut_events_user_idx on public.shortcut_events (user_id);
@@ -68,9 +86,11 @@ create policy "shortcut_events select own" on public.shortcut_events for select 
 grant usage on schema public to authenticated;
 grant select, insert, update on public.user_data to authenticated;
 grant select, insert, delete on public.shortcut_tokens to authenticated;
+grant select, insert, delete on public.push_subscriptions to authenticated;
 grant select on public.shortcut_events to authenticated;
 -- La API de Vercel usa la clave de servicio; en proyectos nuevos también hay que concedérselo.
 grant select on public.shortcut_tokens to service_role;
+grant select, delete on public.push_subscriptions to service_role;
 grant select, insert on public.shortcut_events to service_role;
 grant select, insert, update on public.user_data to service_role;
 grant select, update on public.invite_codes to service_role;
@@ -97,3 +117,14 @@ end $$;
 revoke all on function public.bump_chat_usage(uuid, date, integer) from public, anon, authenticated;
 grant execute on function public.bump_chat_usage(uuid, date, integer) to service_role;
 grant select, insert, update on public.chat_usage to service_role;
+
+alter table public.shortcut_events add column if not exists kind text not null default 'expense';
+alter table public.shortcut_events add column if not exists origin text not null default 'wallet';
+do $$ begin
+  if not exists (select 1 from pg_constraint where conrelid = 'public.shortcut_events'::regclass and conname = 'shortcut_events_kind_check') then
+    alter table public.shortcut_events add constraint shortcut_events_kind_check check (kind in ('expense','income'));
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.shortcut_events'::regclass and conname = 'shortcut_events_origin_check') then
+    alter table public.shortcut_events add constraint shortcut_events_origin_check check (origin in ('wallet','notificacion'));
+  end if;
+end $$;

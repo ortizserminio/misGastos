@@ -1,6 +1,6 @@
 ﻿.login-page{min-height:calc(100vh / var(--zoom));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 16px;background:radial-gradient(circle at top,var(--color-surface-2),var(--color-surface-2) 60%)}
 .login-brand{display:flex;align-items:center;gap:12px;font-size:var(--text-title-s);font-weight:600;margin-bottom:24px}
-.login-card{width:100%;max-width:400px;background:white;border:1px solid var(--border);border-radius:var(--radius-l);padding:28px 24px;box-shadow:0 20px 40px var(--color-primary-glow)}
+.login-card{width:100%;max-width:400px;background:var(--color-surface);border:1px solid var(--border);border-radius:var(--radius-l);padding:28px 24px;box-shadow:0 20px 40px var(--color-primary-glow)}
 .login-card h1{font-size:var(--text-title-l);letter-spacing:-0.01em;margin-bottom:8px}
 .login-card label{margin:14px 0}
 .login-card .wide{width:100%;min-height:52px;border-radius:var(--radius-m);font-weight:600;margin-top:10px}

@@ -103,7 +103,7 @@ const request = (body, token = 'a'.repeat(40)) => ({ method: 'POST', headers: { 
 
 test('chat runs the tool loop, sends tool results back and returns the answer', async () => {
   process.env.AI_API_KEY = 'ai-key'; process.env.AI_BASE_URL = AI; process.env.AI_MODEL = 'modelo-demo';
-  const toolCall = { role: 'assistant', content: null, tool_calls: [{ id: 'call1', type: 'function', function: { name: 'buscar_movimientos', arguments: '{"texto":"mercadona"}' }, extra_content: { google: { thought_signature: 'sig' } } }] };
+  const toolCall = { role: 'assistant', content: null, tool_calls: [{ id: 'call1', type: 'function', function: { name: 'buscar_movimientos', arguments: '{"texto":"mercadona","desde":"2026-11"}' }, extra_content: { google: { thought_signature: 'sig' } } }] };
   const calls = mockFetch({ count: 3, aiReplies: [toolCall, { role: 'assistant', content: 'Has gastado **60,00 €** en Mercadona.' }] });
   const res = response();
   await chat(request({ messages: [{ role: 'user', content: '¿Cuánto en Mercadona?' }] }), res);

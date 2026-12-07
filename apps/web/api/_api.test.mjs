@@ -71,8 +71,53 @@ test('shortcut stores the event for the token owner', async () => {
   const res = response(); await shortcut(shortcutRequest(`Bearer ${token}`), res);
   assert.equal(res.statusCode, 201);
   assert.ok(calls[1].path.includes('user_id=eq.u1'));
-  assert.equal(calls[2].body.user_id, 'u1');
+  assert.equal(calls[3].body.user_id, 'u1');
   assert.equal(res.body.transaction.amountCents, 1234);
+  assert.match(res.body.aviso, /^−12,34 € en .+ · por revisar$/);
+  assert.equal(res.body.push, 0);
+});
+
+test('push failure does not break the shortcut response after insertion', async () => {
+  const keys = ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'];
+  const before = keys.map(key => process.env[key]);
+  keys.forEach(key => { process.env[key] = 'invalid'; });
+  try {
+    mockFetch([
+      ['rest/v1/shortcut_tokens', () => [200, [{ user_id: 'u1' }]]],
+      ['rest/v1/shortcut_events?', () => [200, []]],
+      ['rest/v1/shortcut_events', (_p, o) => [201, [{ ...JSON.parse(o.body) }]]],
+    ]);
+    const res = response(); await shortcut(shortcutRequest(`Bearer ${token}`), res);
+    assert.equal(res.statusCode, 201);
+    assert.equal(res.body.push, 0);
+  } finally { keys.forEach((key, i) => { if (before[i] === undefined) delete process.env[key]; else process.env[key] = before[i]; }); }
+});
+
+test('shortcut stores a bank notification as income with its bank and origin', async () => {
+  const calls = mockFetch([
+    ['rest/v1/shortcut_tokens', () => [200, [{ user_id: 'u1' }]]],
+    ['rest/v1/shortcut_events?', () => [200, []]],
+    ['rest/v1/shortcut_events', (_p, o) => [201, [{ ...JSON.parse(o.body) }]]],
+  ]);
+  const res = response(); await shortcut(shortcutRequest(`Bearer ${token}`, { origen: 'notificacion', app: 'BBVA', titulo: 'Bizum', texto: 'Juan te ha enviado un Bizum de 20,00 €' }), res);
+  assert.equal(res.statusCode, 201);
+  const saved = calls.at(-1).body;
+  assert.deepEqual([saved.kind, saved.origin, saved.bank, saved.amount_cents, saved.merchant], ['income', 'notificacion', 'BBVA', 2000, 'Bizum de Juan']);
+  assert.equal(res.body.transaction.type, 'income');
+  assert.equal(res.body.aviso, '+20,00 € de Bizum de Juan · por revisar');
+  assert.ok(!calls.some(c => c.path.includes('origin=neq.')), 'income is never treated as a duplicate');
+});
+
+test('shortcut ignores notifications without movements', async () => {
+  mockFetch([['rest/v1/shortcut_tokens', () => [200, [{ user_id: 'u1' }]]]]);
+  const res = response(); await shortcut(shortcutRequest(`Bearer ${token}`, { origen: 'notificacion', app: 'N26', texto: 'Tu código de verificación es 123456' }), res);
+  assert.equal(res.statusCode, 200); assert.equal(res.body.ignored, true);
+});
+
+test('shortcut ignores an expense already received from the other origin', async () => {
+  mockFetch([['rest/v1/shortcut_tokens', () => [200, [{ user_id: 'u1' }]]], ['rest/v1/shortcut_events?', path => [200, path.includes('origin=neq.') ? [{ event_id: 'other' }] : []]]]);
+  const res = response(); await shortcut(shortcutRequest(`Bearer ${token}`), res);
+  assert.equal(res.statusCode, 200); assert.equal(res.body.duplicate, true);
 });
 
 test('shortcut does not duplicate a repeated event of the same user', async () => {
