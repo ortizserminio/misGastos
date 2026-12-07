@@ -27,3 +27,6 @@ main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 .home-head .month-selector{background:var(--color-surface);box-shadow:var(--elev-card)}
 /* Inicio: la fila del mes y del perfil, lo más arriba posible. */
 #main .home-head{margin-top:-14px}
+/* iOS 26 difumina lo que pasa bajo la hora. Una franja fija del color del fondo tapa esa zona: al desplazar, el contenido se esconde limpio en vez de verse borroso. */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:14px;background:var(--color-bg);z-index:45;pointer-events:none}
+#main{padding-top:18px}#main .home-head{margin-top:0}

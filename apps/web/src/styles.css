@@ -54,3 +54,4 @@ label,.eyebrow,.small-pill,.status,.set-badge,.import-chip,.budget-tile small,.p
 :root{--zoom:.85}html{zoom:var(--zoom)}
 
 :root{background:var(--color-bg)}.primary,.add-button{color:var(--color-on-primary)}.bank-card,.account-choice{color:#fff}.purple-panel{color:var(--color-on-primary)}
+html.dark .bank-card{color:#F2F7F5}
