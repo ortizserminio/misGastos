@@ -186,19 +186,28 @@ describe('personal finance workflow',()=>{
   expect(cloud.save.mock.calls[0][0].transactions[0].id).toBe('ev1');
   fireEvent.click(screen.getByRole('button',{name:'Ajustes'}));
   expect(screen.getByText('ana@ejemplo.com')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button',{name:/Atajo Apple Pay/}));
+  fireEvent.click(screen.getByRole('button',{name:/Apuntar pagos solos/}));
   expect(await screen.findByText('Sin configurar')).toBeTruthy();
   fireEvent.click(within(document.querySelector('main')!).getByRole('button',{name:'Ajustes'}));
-  expect(screen.getByRole('button',{name:/Atajo Apple Pay/})).toBeTruthy();
-  fireEvent.click(screen.getByRole('button',{name:/Atajo Apple Pay/}));
-  expect(screen.getByRole('button',{name:'Enviar prueba'}).hasAttribute('disabled')).toBe(true);
-  fireEvent.click(screen.getByRole('button',{name:/Generar mi token/}));
-  expect(await screen.findByDisplayValue('token-personal-123456789012345')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button',{name:/Traer gastos del atajo/}));
+  expect(screen.getByRole('button',{name:/Apuntar pagos solos/})).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:/Apuntar pagos solos/}));
+  expect(screen.getByRole('button',{name:'Enviar un pago de prueba'}).hasAttribute('disabled')).toBe(true);
+  const writeText=vi.fn(async()=>{});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText}});
+  fireEvent.click(screen.getByRole('button',{name:/Copiar mi código/}));
+  expect(await screen.findByText('Código copiado. Pégalo cuando el atajo lo pida.')).toBeTruthy();
+  expect(cloud.createToken).toHaveBeenCalledTimes(1);expect(writeText).toHaveBeenCalledWith('token-personal-123456789012345');
+  fireEvent.click(screen.getByRole('button',{name:/Traer pagos ahora/}));
   expect(await screen.findByText(/No hay gastos nuevos del atajo\. Último recibido en el servidor: Café del atajo, 2,50/)).toBeTruthy();
   fireEvent.click(within(screen.getByRole('navigation')).getByRole('button',{name:'Ajustes'}));
   fireEvent.click(screen.getByRole('button',{name:'Cerrar sesión'}));
   expect(cloud.logout).toHaveBeenCalled();
+ });
+ it('explains when shared shortcuts are not published',async()=>{
+  const cloud={email:'ana@ejemplo.com',initial:emptyData(),save:vi.fn(),logout:vi.fn(),createToken:vi.fn(async()=>''),hasToken:vi.fn(async()=>false),fetchShortcut:vi.fn(async()=>[])};
+  render(<App cloud={cloud}/>);
+  fireEvent.click(screen.getByRole('button',{name:'Ajustes'}));
+  fireEvent.click(screen.getByRole('button',{name:/Apuntar pagos solos/}));
+  expect(await screen.findByText(/Los atajos aún no están publicados/)).toBeTruthy();
  });
  it('shows the brand header only on the home screen and a redesigned settings page',()=>{
   render(<App/>);expect(screen.getByRole('heading',{name:'Inicio'})).toBeTruthy();

@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cents, isoDate, input, parseNotification, aviso } from './shortcut.mjs';
+import handler,{hashToken} from './shortcut.mjs';
+
+test('accepts a personal token without Bearer', async () => {
+  const oldFetch=globalThis.fetch,oldUrl=process.env.SUPABASE_URL,oldKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.SUPABASE_URL='https://example.test';process.env.SUPABASE_SERVICE_ROLE_KEY='test-key';
+  const token='personal-token-123456789012345';
+  globalThis.fetch=async url=>{assert.match(String(url),new RegExp(hashToken(token)));return {ok:true,status:200,text:async()=>JSON.stringify([{user_id:'user-1'}])};};
+  const res={status(code){this.code=code;return this;},setHeader(){return this;},json(body){this.body=body;return this;}};
+  try{await handler({method:'GET',url:'/api/shortcut/health',headers:{authorization:token}},res);assert.equal(res.code,200);assert.equal(res.body.ok,true);}finally{globalThis.fetch=oldFetch;if(oldUrl===undefined)delete process.env.SUPABASE_URL;else process.env.SUPABASE_URL=oldUrl;if(oldKey===undefined)delete process.env.SUPABASE_SERVICE_ROLE_KEY;else process.env.SUPABASE_SERVICE_ROLE_KEY=oldKey;}
+});
+
+test('recognizes the bank in notification text when app is missing',()=>{
+ assert.equal(parseNotification({app:'',titulo:'Compra',subtitulo:'',texto:'Has pagado 12,00 € en TIENDA con tu tarjeta BBVA'})?.bank,'BBVA');
+ assert.equal(parseNotification({app:'',titulo:'Compra',subtitulo:'',texto:'Has pagado 12,00 € en TIENDA'})?.bank,'Banco');
+});
 
 test('accepts amounts as the iPhone Wallet sends them', () => {
   for (const [raw, expected] of [['12,50 €', 1250], ['€12.50', 1250], ['1.234,56 €', 123456], [12.5, 1250], ['-9,00 €', 900], ['2,5', 250]]) assert.equal(cents(raw), expected);

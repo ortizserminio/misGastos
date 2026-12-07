@@ -31,10 +31,10 @@ export const hashToken = token => createHash('sha256').update(token).digest('hex
 // Each user has a personal token; only its SHA-256 is stored in shortcut_tokens.
 async function userFor(req) {
   const header = (req.headers.authorization ?? '').trim();
-  const supplied = /^bearer\s+/i.test(header) ? header.replace(/^bearer\s+/i, '').trim() : '';
-  if (supplied.length < 20 || supplied.length > 200) throw new ApiError(401, 'unauthorized', 'Token Bearer no válido.');
+  const supplied = /^bearer\s+/i.test(header) ? header.replace(/^bearer\s+/i, '').trim() : header;
+  if (supplied.length < 20 || supplied.length > 200) throw new ApiError(401, 'unauthorized', 'Token no válido.');
   const rows = await supabase(`rest/v1/shortcut_tokens?token_hash=eq.${hashToken(supplied)}&select=user_id`);
-  if (!rows?.length) throw new ApiError(401, 'unauthorized', 'Token Bearer no válido.');
+  if (!rows?.length) throw new ApiError(401, 'unauthorized', 'Token no válido.');
   return rows[0].user_id;
 }
 export function input(body) {
@@ -87,7 +87,9 @@ export function parseNotification({ app, titulo, subtitulo, texto }) {
   if (!sign && !income && !EXPENSE.test(text)) return null;
   let amountCents;
   try { amountCents = cents(amount[2] ?? amount[3]); } catch { return null; }
-  const bank = optional(clean(app), 100) ?? 'Banco', who = counterpart(text, amount, income, bank);
+  const knownBanks = ['N26','BBVA','Santander','CaixaBank','ING','Revolut','Trade Republic','Openbank','Sabadell','Bankinter','Unicaja','Abanca','Kutxabank','Ibercaja','imagin','EVO','MyInvestor','Wise','Cajamar','Deutsche Bank'];
+  const appName=optional(clean(app),100);
+  const bank = appName && /\p{L}/u.test(appName) ? appName : knownBanks.find(name=>new RegExp(`(?<![\\p{L}\\p{N}])${name}(?![\\p{L}\\p{N}])`,'iu').test(text)) ?? 'Banco', who = counterpart(text, amount, income, bank);
   const merchant = /bizum/i.test(text) ? (who ? `Bizum ${income ? 'de' : 'a'} ${who}` : `Bizum ${income ? 'recibido' : 'enviado'}`) : who ?? (/transferencia|transfer/i.test(text) ? `Transferencia ${income ? 'recibida' : 'enviada'}` : bank);
   return { kind: income ? 'income' : 'expense', amountCents, merchant: optional(merchant, 200) ?? bank, bank };
 }
