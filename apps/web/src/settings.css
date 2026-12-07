@@ -25,3 +25,5 @@ button.set-row:hover{background:var(--color-surface-2)}
 .rule-detail{display:block;font-size:var(--text-caption);color:var(--muted);margin-top:2px}
 .rule-builtin summary{padding:18px 20px;font-weight:600;cursor:pointer}
 .set-card h2 span{display:inline-flex;align-items:center;gap:8px}
+/* Textos y botones sueltos dentro de una tarjeta (p. ej. «Avisos en este iPhone») con el mismo margen que los títulos. */
+.set-card>.hint,.set-card>.error{margin:4px 20px 18px}.set-card>button.secondary{margin:4px 20px 18px}

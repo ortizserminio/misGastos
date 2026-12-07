@@ -9,5 +9,5 @@
 .pat-total p{font-size:var(--text-body);font-weight:500;letter-spacing:0;color:var(--color-muted)}.pat-total>strong{font-size:var(--text-display);font-weight:600;letter-spacing:-0.01em;font-variant-numeric:tabular-nums}.pat-total small{font-size:var(--text-label);color:var(--color-muted)}.pat-stats,.pat-evolution,.pat-bank-card{border-radius:var(--radius-m)}.pat-sheet{border-radius:var(--radius-l) var(--radius-l) 0 0}.pat-sheet input:not([type=color]):not([type=date]),.pat-sheet textarea,.pat-type-list button,.pat-banks button,.pat-ranges button,.pat-add-actions .secondary{border-radius:var(--radius-s)}.pat-bank-card{box-shadow:var(--shadow-card)}
 
 .pat-sheet{overflow-x:hidden;touch-action:pan-y}.pat-sheet input,.pat-sheet textarea,.pat-sheet select{min-width:0;max-width:100%}.pat-sheet .compact-date-control{border-radius:var(--radius-s)}
-/* Importes de las tres casillas: pequeños, en una línea y sin salirse de su recuadro. */
-.pat-stats>div{min-width:0;padding:0 4px}.pat-stats strong{font-size:18px;font-weight:600;line-height:1.2;white-space:nowrap;max-width:100%}.pat-stats span{font-size:13px}
+/* Importes de las tres casillas: 22 px en una línea; FitAmount los encoge si no caben. */
+.pat-stats>div{min-width:0;padding:0 4px}.pat-stats strong{display:inline-block;font-size:22px;font-weight:600;line-height:1.2;white-space:nowrap}/* 22 px también está en FitAmount (Patrimonio.tsx). */.pat-stats span{font-size:13px}
