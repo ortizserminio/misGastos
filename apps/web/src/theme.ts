@@ -3,7 +3,7 @@ export const modes = ['auto', 'light', 'dark'] as const;
 export type Mode = typeof modes[number];
 const MODE_KEY = 'misgastos-mode';
 // Fondo de cada color en claro, para la barra de estado del iPhone (theme-color). En oscuro todos usan el mismo.
-const lightBg: Record<typeof themes[number], string> = { pino: '#F6F4EF', violeta: '#f7f7fa', cobalto: '#f4f6f9', menta: '#f5f7f6' };
+const lightBg: Record<typeof themes[number], string> = { pino: '#E9EDEB', violeta: '#e9e9f0', cobalto: '#e7ecf3', menta: '#e8efec' };
 
 export function storedMode(): Mode {
   try { const value = localStorage.getItem(MODE_KEY); return modes.find(mode => mode === value) ?? 'auto'; } catch { return 'auto'; }
