@@ -14,3 +14,25 @@ html.dark .bottom-nav{--color-nav-glass:rgba(26,31,30,.78);border:0;box-shadow:0
 .k-app .fixed.z-40.top-0.left-0{z-index:60}.k-sheet{z-index:61}
 
 html.dark .home-spend{border:0;box-shadow:none}html.dark .home-movements{border:0;box-shadow:0 -6px 24px #1e282308}
+/* Selector de mes: texto propio y el campo nativo invisible encima (iOS escribía «diciembre de 2026» y se salía). Konsta añade dentro de la barra el margen inferior del iPhone; en una barra flotante empuja los iconos hacia arriba y los corta. */
+.month-selector .month-label{position:relative;display:grid;place-items:center;min-height:44px}.month-selector .month-text{font-size:15px;font-weight:600;color:var(--color-ink);white-space:nowrap;pointer-events:none}.month-selector .month-label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0;min-height:0}
+.month-selector:has(input:focus-visible){outline:3px solid var(--color-primary-tint);outline-offset:2px}
+.bottom-nav{--k-safe-area-bottom:0px}
+/* iOS 26 difumina la franja bajo la hora: todas las pantallas empiezan con el mismo margen que Inicio. */
+#main{padding-top:20px}#main .home-head{padding-top:0}#main .settings{padding-top:0}
+/* La barra flotante, lo más abajo posible sin tapar la rayita de inicio del iPhone. */
+.bottom-nav{bottom:max(10px,calc(env(safe-area-inset-bottom) - 12px))}
+main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+/* El selector de mes de Inicio, blanco como la pastilla de búsqueda y perfil. */
+.home-head .month-selector{background:var(--color-surface);box-shadow:var(--elev-card)}
+/* Inicio: la fila del mes y del perfil, lo más arriba posible. */
+#main .home-head{margin-top:-14px}
+/* iOS 26 difumina lo que pasa bajo la hora. Una franja fija del color del fondo tapa esa zona: al desplazar, el contenido se esconde limpio en vez de verse borroso. */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:14px;background:var(--color-bg);z-index:45;pointer-events:none}
+#main{padding-top:18px}#main .home-head{margin-top:0}
+/* Inicio muestra el día de hoy en la pastilla («7 de diciembre»): la pastilla crece lo justo. */
+.home-head .month-selector{width:auto;min-width:190px;max-width:250px}.home-head .month-selector .month-label{padding-inline:4px}
+/* La pastilla de Inicio se reparte en tres columnas fijas: flecha, texto a su ancho real y flecha. Así el texto nunca se monta sobre las flechas. */
+.home-head .month-selector{display:inline-grid;grid-template-columns:40px max-content 40px;width:auto;min-width:0;max-width:none;flex-shrink:0;padding:0 2px}.home-head .month-selector .month-label{flex:none;min-width:max-content;padding-inline:6px}
+/* Inicio termina en los movimientos: sin pie de página. */
+.app-shell:has(.home-page) .app-footer{display:none}

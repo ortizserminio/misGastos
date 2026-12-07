@@ -10,3 +10,5 @@
 .transaction-modal .wallet-card,.transaction-modal .wallet-card.is-selected{border-radius:var(--radius-m);box-shadow:var(--shadow-card)}
 
 .transaction-modal .modal-body{touch-action:pan-y}.transaction-modal input,.transaction-modal select,.transaction-modal textarea{min-width:0;max-width:100%}
+/* Categorías: la lista ocupa todo el alto libre hasta «Siguiente» en lugar de quedarse en el 42 % de la pantalla. */
+.transaction-modal .modal-body:has(.category-list){display:flex;flex-direction:column;overflow:hidden}.transaction-modal .category-list{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:2px 2px 8px;margin-top:18px}

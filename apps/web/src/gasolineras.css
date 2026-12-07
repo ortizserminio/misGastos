@@ -19,3 +19,5 @@
 .gasolineras .fuel-sort button{flex:1;min-height:36px}
 .gasolineras .fuel-map-card{height:max(320px,calc(100dvh - var(--fuel-map-offset) - 66px - 12px));min-height:320px;margin-bottom:10px}
 @media(min-width:761px){.gasolineras .fuel-map-card{height:min(70vh,640px)}}
+/* Modo oscuro: la tarjeta verde llevaba el texto con el color de las tarjetas oscuras y no se leía. */
+html.dark .fuel-feature{color:#F2F7F5}html.dark .fuel-feature .eyebrow,html.dark .fuel-big-price small{color:#A9C9BF}
