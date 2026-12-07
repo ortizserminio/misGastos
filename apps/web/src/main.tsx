@@ -9,6 +9,7 @@ import './hierarchy.css';
 import './home-compact.css';
 import {applyTheme} from './theme';
 try{applyTheme(localStorage.getItem('misgastos-theme'));}catch{applyTheme('pino');}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>document.documentElement.classList.toggle('dark',document.documentElement.dataset.theme==='pino'&&matchMedia('(prefers-color-scheme: dark)').matches));
 createRoot(document.getElementById('root')!).render(<React.StrictMode><KonstaApp theme="ios" safeAreas><Root/></KonstaApp></React.StrictMode>);
 // iOS Safari ignores user-scalable=no; blocking its gesture events keeps pinch zoom off.
 for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,e=>e.preventDefault(),{passive:false});

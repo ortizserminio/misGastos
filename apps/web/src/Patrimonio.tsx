@@ -8,7 +8,7 @@ import './patrimonio.css';
 
 const icons={Cuenta:CreditCard,Efectivo:Banknote,Ahorro:Wallet,Inversión:TrendingUp,Otro:Box};
 const palette=['#1e293b','#0e7490','#15803d','#7c3aed','#b45309','#be123c','#173e39','#111827'];
-export default function Patrimonio({assets,transactions,onSave,onBack,otherAccounts=[],onRemoveAccount,onTransfer}:{assets:Asset[];transactions:Transaction[];onSave:(assets:Asset[])=>void;onBack:()=>void;otherAccounts?:string[];onRemoveAccount?:(name:string)=>void;onTransfer?:(t:Transaction)=>void}){
+export default function Patrimonio({assets,transactions,onSave,onBack,otherAccounts=[],onRemoveAccount,onTransfer,showBack=true}:{assets:Asset[];transactions:Transaction[];onSave:(assets:Asset[])=>void;onBack:()=>void;otherAccounts?:string[];onRemoveAccount?:(name:string)=>void;onTransfer?:(t:Transaction)=>void;showBack?:boolean}){
  const [hidden,setHidden]=useState(false),[range,setRange]=useState('6M'),[editor,setEditor]=useState<Asset|null|undefined>(undefined),[defaultType,setDefaultType]=useState<Asset['type']>('Cuenta'),[transferring,setTransferring]=useState(false);
  const value=(a:Asset)=>accountBalance(a,transactions);
  const total=assets.reduce((n,a)=>n+value(a),0),accounts=assets.filter(a=>cashTypes.includes(a.type)).reduce((n,a)=>n+value(a),0),invested=assets.filter(a=>a.type==='Inversión').reduce((n,a)=>n+value(a),0),spent=transactions.filter(t=>t.type==='expense'&&t.date.startsWith(today().slice(0,7))).reduce((n,t)=>n+t.amountCents,0);
@@ -17,7 +17,7 @@ export default function Patrimonio({assets,transactions,onSave,onBack,otherAccou
  const history=portfolioHistory(assets,transactions).filter(p=>range==='Todo'||p.date>=cutoffDate),first=history[0],last=history.at(-1),change=first&&last?last.valueCents-first.valueCents:0;
  const show=(v:number)=>hidden?'•••• €':money(v);
  const add=(type:Asset['type'])=>{setDefaultType(type);setEditor(null);};
- return <div className="patrimonio"><header className="pat-heading"><button onClick={onBack} aria-label="Volver"><ArrowLeft/></button><h1>Patrimonio</h1><button onClick={()=>setHidden(!hidden)} aria-label={hidden?'Mostrar importes':'Ocultar importes'}>{hidden?<EyeOff/>:<Eye/>}</button></header>
+ return <div className="patrimonio"><header className="pat-heading">{showBack?<button onClick={onBack} aria-label="Volver"><ArrowLeft/></button>:<span/>}<h1>Patrimonio</h1><button onClick={()=>setHidden(!hidden)} aria-label={hidden?'Mostrar importes':'Ocultar importes'}>{hidden?<EyeOff/>:<Eye/>}</button></header>
  <div className="pat-total"><p>PATRIMONIO TOTAL</p><strong>{show(total)}</strong><small>Valores registrados por ti</small></div>
  <section className="pat-stats"><div><CreditCard/><span>En cuentas</span><strong>{show(accounts)}</strong></div><div><TrendingUp/><span>Invertido</span><strong>{show(invested)}</strong></div><div><Banknote/><span>Gasto de {new Date().toLocaleDateString('es-ES',{month:'long'})}</span><strong>{show(spent)}</strong></div></section>
  {onTransfer&&<button className="pat-transfer" onClick={()=>setTransferring(true)}><span><ArrowLeftRight size={20}/></span><span><strong>Transferir entre cuentas</strong><small>Pasa dinero de una cuenta a otra sin que cuente como gasto</small></span></button>}

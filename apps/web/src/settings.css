@@ -1,13 +1,13 @@
 ﻿.settings{max-width:640px;margin:0 auto;padding-top:28px}
 .set-profile{text-align:center;margin-bottom:26px}.set-profile p{margin:4px 0 0}
-.set-avatar{position:relative;width:112px;height:112px;margin:0 auto 14px;border-radius:50%;background:white;border:1px solid var(--border);display:grid;place-items:center;box-shadow:0 10px 30px var(--color-primary-glow)}
+.set-avatar{position:relative;width:112px;height:112px;margin:0 auto 14px;border-radius:50%;background:var(--color-surface);border:1px solid var(--border);display:grid;place-items:center;box-shadow:0 10px 30px var(--color-primary-glow)}
 .set-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}.set-avatar span{font-size:var(--text-title-s);font-weight:600;color:var(--purple)}
-.set-camera{position:absolute;right:-2px;bottom:4px;margin:0;width:36px;height:36px;border-radius:50%;background:var(--purple);color:white;display:grid;place-items:center;border:3px solid white;cursor:pointer}.set-camera input{display:none}
+.set-camera{position:absolute;right:-2px;bottom:4px;margin:0;width:36px;height:36px;border-radius:50%;background:var(--purple);color:var(--color-on-primary);display:grid;place-items:center;border:3px solid white;cursor:pointer}.set-camera input{display:none}
 .set-name{display:inline-flex;align-items:center;gap:8px;font-size:var(--text-title-l);margin:0}
 .set-inline{display:flex;gap:8px;align-items:flex-end;justify-content:center}.set-inline input{max-width:280px}.set-owner{padding:14px 18px}.set-owner label{flex:1;margin:0}.set-owner input{max-width:none}
-.set-card{background:white;border:1px solid var(--border);border-radius:var(--radius-l);margin-bottom:18px;overflow:hidden}
+.set-card{background:var(--color-surface);border:1px solid var(--border);border-radius:var(--radius-l);margin-bottom:18px;overflow:hidden}
 .set-card h2{font-size:var(--text-title-s);margin:18px 20px 4px;display:flex;justify-content:space-between;align-items:center}
-.set-badge{background:var(--purple);color:white;font-size:var(--text-caption);letter-spacing:0;padding:5px 12px;border-radius:999px}
+.set-badge{background:var(--purple);color:var(--color-on-primary);font-size:var(--text-caption);letter-spacing:0;padding:5px 12px;border-radius:999px}
 .set-row{display:flex;align-items:center;gap:14px;width:100%;padding:14px 18px;text-align:left;min-height:68px}
 .set-row+.set-row,.set-card>div+div .set-row,.set-owner+.set-row{border-top:1px solid var(--border)}
 button.set-row:hover{background:var(--color-surface-2)}

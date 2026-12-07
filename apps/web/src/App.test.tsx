@@ -8,16 +8,22 @@ import {accountBalance,banks} from './assets';
 
 beforeEach(()=>{cleanup();localStorage.clear();HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};vi.stubGlobal('confirm',()=>true);});
 describe('personal finance workflow',()=>{
+ it('shows review only when a shortcut payment is pending',()=>{
+  render(<App/>);
+  expect(screen.queryByRole('button',{name:/Gastos por revisar:/})).toBeNull();
+  cleanup();
+  localStorage.setItem('misgastos.local.v1',JSON.stringify({...emptyData(),transactions:[{id:'pending',type:'expense',amountCents:100,merchant:'Prueba',bank:'N26',category:'Otros',date:today(),source:'shortcut',pending:true}]}));
+  render(<App/>);
+  expect(screen.getByRole('button',{name:'Gastos por revisar: 1 pendientes'})).toBeTruthy();
+ });
  it('opens search, review and the new main tabs',()=>{
   render(<App/>);
   fireEvent.click(screen.getByRole('button',{name:'Buscar'}));
   expect(screen.getByLabelText('Buscar movimientos')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button',{name:'Revisar'}));
-  expect(screen.getByText('Todo revisado')).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'Inicio'}));
   fireEvent.click(screen.getByRole('button',{name:'Más'}));
-  fireEvent.click(screen.getByRole('button',{name:'Presupuestos'}));
-  expect(screen.getByRole('heading',{name:'Presupuestos'})).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Presupuesto'}));
+  expect(screen.getByRole('heading',{name:'Presupuesto'})).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'Asistente'}));
   fireEvent.click(screen.getByRole('button',{name:'Informes'}));
   expect(screen.getByRole('heading',{name:'Desglose de gastos'})).toBeTruthy();
@@ -44,7 +50,7 @@ describe('personal finance workflow',()=>{
   const account={id:'cash',type:'Cuenta' as const,bank:'N26',name:'Cuenta N26',color:banks[0].color,notes:'',valuations:[],openingBalance:{date:'2026-01-01',valueCents:10000}};
   localStorage.setItem('misgastos.local.v1',JSON.stringify({...emptyData(),accounts:['Cuenta N26'],assets:[account]}));
   render(<App/>);
-  fireEvent.click(screen.getByRole('button',{name:/Patrimonio/}));
+  fireEvent.click(within(screen.getByRole('navigation')).getByRole('button',{name:'Patrimonio'}));
   fireEvent.click(screen.getByRole('button',{name:'Editar Cuenta N26'}));
   const date=screen.getByLabelText('Contar movimientos desde') as HTMLInputElement;
   expect(date.closest('.compact-date-field')).toBeTruthy();
@@ -74,6 +80,7 @@ describe('personal finance workflow',()=>{
   localStorage.setItem('misgastos.local.v1',JSON.stringify({...emptyData(),accounts:['Trade Republic'],assets:[tr],transactions:[imported]}));
   render(<App/>);
   fireEvent.click(screen.getByRole('button',{name:'Añadir movimiento'}));
+  fireEvent.click(screen.getByRole('button',{name:'Gasto'}));
   fireEvent.click(screen.getByRole('button',{name:'Siguiente'}));
   fireEvent.click(screen.getByRole('button',{name:'Inversiones'}));
   fireEvent.click(screen.getByRole('button',{name:'Siguiente'}));
@@ -96,6 +103,7 @@ describe('personal finance workflow',()=>{
  it('offers investments only through the expense category',()=>{
   render(<App/>);
   fireEvent.click(screen.getByRole('button',{name:'Añadir movimiento'}));
+  fireEvent.click(screen.getByRole('button',{name:'Gasto'}));
   expect(within(document.querySelector('.modal')!).getByRole('button',{name:'Gasto'}).getAttribute('aria-pressed')).toBe('true');
   expect(within(document.querySelector('.modal')!).getByRole('button',{name:'Ingreso'})).toBeTruthy();
   expect(screen.queryByRole('button',{name:/^Inversión$/})).toBeNull();
@@ -107,6 +115,7 @@ describe('personal finance workflow',()=>{
   localStorage.setItem('misgastos.local.v1',JSON.stringify({...emptyData(),accounts:['Trade Republic'],assets:[tr]}));
   render(<App/>);
   fireEvent.click(screen.getByRole('button',{name:'Añadir movimiento'}));
+  fireEvent.click(screen.getByRole('button',{name:'Gasto'}));
   fireEvent.click(screen.getByRole('button',{name:'Siguiente'}));
   fireEvent.click(screen.getByRole('button',{name:'Inversiones'}));
   fireEvent.click(screen.getByRole('button',{name:'Siguiente'}));
@@ -125,8 +134,9 @@ describe('personal finance workflow',()=>{
   fireEvent.click(screen.getByRole('button',{name:'Guardar activo'}));
   const updated=JSON.parse(localStorage.getItem('misgastos.local.v1')!);
   expect(accountBalance(updated.assets[1],updated.transactions)).toBe(12000);
-  fireEvent.click(screen.getByRole('button',{name:'Volver'}));
+  fireEvent.click(within(screen.getByRole('navigation')).getByRole('button',{name:'Inicio'}));
   fireEvent.click(screen.getByRole('button',{name:'Añadir movimiento'}));
+  fireEvent.click(screen.getByRole('button',{name:'Gasto'}));
   fireEvent.click(screen.getByRole('button',{name:'Siguiente'}));
   fireEvent.click(screen.getByRole('button',{name:'Inversiones'}));
   fireEvent.click(screen.getByRole('button',{name:'Siguiente'}));
@@ -147,6 +157,7 @@ describe('personal finance workflow',()=>{
  it('saves an expense, persists it and reports its bank separately from income',()=>{
   const view=render(<App/>);
   fireEvent.click(screen.getByRole('button',{name:'Añadir movimiento'}));
+  fireEvent.click(screen.getByRole('button',{name:'Gasto'}));
   fireEvent.click(screen.getByRole('button',{name:'Siguiente'}));
   fireEvent.click(screen.getByRole('button',{name:'Alimentación'}));
   fireEvent.click(screen.getByRole('button',{name:'Siguiente'}));
@@ -226,13 +237,13 @@ describe('personal finance workflow',()=>{
   const item={id:'ev9',type:'expense' as const,amountCents:110,merchant:'INTURFOOD ALTABIX',bank:'N26',category:'Otros',date:today(),source:'shortcut' as const,externalId:'ev9'};
   const cloud={email:'ana@ejemplo.com',initial:{...emptyData(),assets:[acc('N26'),acc('BBVA')],accounts:['Efectivo','N26','BBVA']},save:vi.fn(),logout:vi.fn(),createToken:vi.fn(async()=>'x'),hasToken:vi.fn(async()=>true),fetchShortcut:vi.fn(async()=>[item])};
   render(<App cloud={cloud}/>);
-  fireEvent.click(await screen.findByRole('button',{name:/Por revisar/}));
+  fireEvent.click(await screen.findByRole('button',{name:/Gastos por revisar/}));
   expect(cloud.save.mock.calls[0][0].transactions[0].pending).toBe(true);
   fireEvent.change(screen.getByLabelText('Cuenta de INTURFOOD ALTABIX'),{target:{value:'BBVA'}});
   fireEvent.click(screen.getByRole('button',{name:/Confirmar/}));
   expect(screen.getByText('Todo revisado')).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'Volver a Gastos'}));
-  expect(screen.queryByRole('button',{name:/Por revisar/})).toBeNull();
+  expect(screen.queryByRole('button',{name:/Gastos por revisar/})).toBeNull();
   const saved=cloud.save.mock.calls.at(-1)![0].transactions.find((t:{id:string})=>t.id==='ev9');
   expect(saved).toMatchObject({bank:'BBVA'});expect(saved.pending).toBeUndefined();
  });
@@ -248,7 +259,7 @@ describe('personal finance workflow',()=>{
   const saved=JSON.parse(localStorage.getItem('misgastos.local.v1')!);
   expect(saved.transactions[0]).toMatchObject({type:'transfer',amountCents:2000,bank:'Trade Republic',toAccount:'BBVA'});
   expect(screen.getByText(/980,00/)).toBeTruthy();expect(screen.getByText(/220,00/)).toBeTruthy();
-  fireEvent.click(screen.getByRole('button',{name:'Volver'}));
+  fireEvent.click(within(screen.getByRole('navigation')).getByRole('button',{name:'Inicio'}));
   expect(screen.getAllByText(/0,00 €/).length).toBeGreaterThan(0);
  });
  it('adds and removes categories moving movements to Otros',()=>{

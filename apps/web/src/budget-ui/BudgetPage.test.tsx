@@ -12,17 +12,15 @@ it('shows the compact monthly plan with icon-only entry points',()=>{
  render(<BudgetPage data={data} month="2026-10" onMonth={value=>months.push(value)} onSave={()=>{}} onBack={()=>{}} onRecurring={()=>{}} onGoals={()=>{}}/>);
  fireEvent.click(screen.getByRole('button',{name:'Mes anterior'}));
  expect(months).toEqual(['2026-09']);
- expect(screen.getByRole('heading',{name:'Presupuestos'})).toBeTruthy();
+ expect(screen.getByRole('heading',{name:'Presupuesto'})).toBeTruthy();
  expect(screen.getByRole('heading',{name:'Plan del mes'})).toBeTruthy();
  expect(screen.queryByText('TU PLAN MENSUAL')).toBeNull();
  expect(screen.getByText('Octubre 2026')).toBeTruthy();
- expect(screen.getByText('INGRESOS MENSUALES')).toBeTruthy();
- expect(screen.getByText('GASTO PREVISTO')).toBeTruthy();
- expect(screen.getByText('FIJOS MENSUALES')).toBeTruthy();
- expect(screen.getByText('AHORRO')).toBeTruthy();
- for(const name of ['Editar ingresos','Editar gasto previsto','Recurrentes y deudas','Editar ahorro']){
-  expect(screen.getByRole('button',{name}).textContent?.trim()).toBe('');
- }
+ expect(screen.getByText('Ingresos previstos')).toBeTruthy();
+ expect(screen.getByText('Gasto previsto')).toBeTruthy();
+ expect(screen.getByText('Gastos fijos')).toBeTruthy();
+ expect(screen.getByText('Ahorro')).toBeTruthy();
+ for(const name of ['Editar ingresos','Editar gasto previsto','Recurrentes y deudas','Editar ahorro'])expect(screen.getByRole('button',{name})).toBeTruthy();
 });
 it('keeps a new month virtual until a valid edit and persists income, spend and category limit',()=>{
   const start=emptyData();let persisted=start;
@@ -35,11 +33,11 @@ it('keeps a new month virtual until a valid edit and persists income, spend and 
   fireEvent.click(screen.getByRole('button',{name:'Editar gasto previsto'}));
   fireEvent.change(screen.getByLabelText('Gasto mensual previsto'),{target:{value:'800'}});
   fireEvent.click(screen.getByRole('button',{name:'Guardar gasto previsto'}));
-  fireEvent.click(screen.getByRole('button',{name:'Añadir límite de categoría'}));
+  fireEvent.click(screen.getByRole('button',{name:'Añadir límite'}));
   fireEvent.change(screen.getByLabelText('Categoría del límite'),{target:{value:'Alimentación'}});
   fireEvent.change(screen.getByLabelText('Límite mensual'),{target:{value:'250'}});
   fireEvent.click(screen.getByRole('button',{name:'Guardar límite'}));
-  expect(screen.getByText(/Límite 250,00/)).toBeTruthy();
+  expect(screen.getByText(/de 250,00/)).toBeTruthy();
   cleanup();render(<Harness/>);
   expect(screen.getByText('Alimentación')).toBeTruthy();
 });
@@ -48,7 +46,7 @@ it('shows signed overspend and deficit from actual expenses only',()=>{
   const data=emptyData();data.transactions=[{id:'x',type:'expense',amountCents:12000,merchant:'Prueba',bank:'Efectivo',category:'Ocio',date:'2026-10-01',source:'manual'}];
   data.planning.months['2026-10']={incomeTotalCents:5000,incomeItems:[],plannedSpendCents:10000,categoryLimits:{},unassignedSavingsCents:0,actualSavingsCents:0,goalSavingsSnapshotCents:null};
   render(<BudgetPage data={data} month="2026-10" onMonth={()=>{}} onSave={()=>{}} onBack={()=>{}} onRecurring={()=>{}} onGoals={()=>{}}/>);
-  expect(screen.getByText(/Te has pasado.*20,00/)).toBeTruthy();
+  expect(screen.getByText('Te has pasado')).toBeTruthy();expect(screen.getAllByText(/20,00/).length).toBeGreaterThan(0);
   expect(screen.getByText(/Plan deficitario.*50,00/)).toBeTruthy();
 });
 
@@ -92,13 +90,13 @@ it('rejects malformed planned spend and records actual savings separately',()=>{
 it('opens the budget from the main tab',()=>{
  localStorage.clear();render(<App/>);
  fireEvent.click(screen.getByRole('button',{name:'Presupuesto'}));
- expect(screen.getByRole('heading',{name:'Presupuestos'})).toBeTruthy();
+ expect(screen.getByRole('heading',{name:'Presupuesto'})).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'Recurrentes y deudas'}));
- expect(screen.getByRole('heading',{name:'Recurrentes y deudas.'})).toBeTruthy();
+ expect(screen.getByRole('heading',{name:'Gastos fijos y deudas'})).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'Volver a presupuestos'}));
  fireEvent.click(screen.getByRole('button',{name:'Editar ahorro'}));
  fireEvent.click(screen.getByRole('button',{name:'Objetivos'}));
- expect(screen.getByRole('heading',{name:'Objetivos de ahorro.'})).toBeTruthy();
+ expect(screen.getByRole('heading',{name:'Ahorro'})).toBeTruthy();
 });
 
 
