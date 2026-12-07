@@ -156,3 +156,7 @@
 2026-12-07: Portada Inicio rediseñada con tema Pino, fuente del sistema, movimientos agrupados, acciones rápidas, menú Más y barra flotante de cinco pestañas con Konsta.
 Konsta carga `konsta/react/theme.css` junto a las capas theme/utilities de Tailwind; se omite preflight para conservar el CSS de las demás pantallas. Pasan pruebas web, Vercel, compilación y comprobaciones de contraste, tipografía y altura.
 La revisión visual en navegador queda pendiente: el host del navegador de esta sesión no está disponible.
+
+## Web Push (2026-12-07)
+
+Configura en Vercel `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` (formato `mailto:correo@dominio.com`). Genera el par con `npx web-push generate-vapid-keys`; no guardes las claves en el repositorio. Aplica por separado el bloque `push_subscriptions` de `supabase/schema.sql`.

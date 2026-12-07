@@ -74,6 +74,23 @@ test('shortcut stores the event for the token owner', async () => {
   assert.equal(calls[3].body.user_id, 'u1');
   assert.equal(res.body.transaction.amountCents, 1234);
   assert.match(res.body.aviso, /^−12,34 € en .+ · por revisar$/);
+  assert.equal(res.body.push, 0);
+});
+
+test('push failure does not break the shortcut response after insertion', async () => {
+  const keys = ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'];
+  const before = keys.map(key => process.env[key]);
+  keys.forEach(key => { process.env[key] = 'invalid'; });
+  try {
+    mockFetch([
+      ['rest/v1/shortcut_tokens', () => [200, [{ user_id: 'u1' }]]],
+      ['rest/v1/shortcut_events?', () => [200, []]],
+      ['rest/v1/shortcut_events', (_p, o) => [201, [{ ...JSON.parse(o.body) }]]],
+    ]);
+    const res = response(); await shortcut(shortcutRequest(`Bearer ${token}`), res);
+    assert.equal(res.statusCode, 201);
+    assert.equal(res.body.push, 0);
+  } finally { keys.forEach((key, i) => { if (before[i] === undefined) delete process.env[key]; else process.env[key] = before[i]; }); }
 });
 
 test('shortcut stores a bank notification as income with its bank and origin', async () => {

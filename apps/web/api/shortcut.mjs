@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { json, ApiError, fail, supabase, sendError } from './_supabase.mjs';
+import { sendPush } from './_push.mjs';
 
 // Wallet may send "12,50 €", "€12.50", "1.234,56 €" or a number; keep only the amount.
 export function cents(value) {
@@ -121,7 +122,9 @@ export default async function handler(req, res) {
       }
       const bank = value.bank ?? value.card ?? 'Apple Pay';
       const rows = await supabase('rest/v1/shortcut_events', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ event_id: value.eventId, user_id: userId, amount_cents: value.amountCents, merchant: value.merchant, bank, card: value.card, kind: value.kind, origin: notification ? 'notificacion' : 'wallet', occurred_at: `${value.date}T12:00:00Z` }) });
-      return json(res, 201, { ok: true, message: `${value.kind === 'income' ? 'Ingreso' : 'Gasto'} de ${(value.amountCents / 100).toFixed(2).replace('.', ',')} € ${value.kind === 'income' ? 'de' : 'en'} ${value.merchant} registrado.`, aviso: aviso(value.kind, value.amountCents, value.merchant), transaction: transaction(rows[0]), duplicate: false });
+      const notice = aviso(value.kind, value.amountCents, value.merchant);
+      const push = await sendPush(userId, { title: 'misGastos', body: notice, url: '/?ver=revisar', tag: value.eventId });
+      return json(res, 201, { ok: true, message: `${value.kind === 'income' ? 'Ingreso' : 'Gasto'} de ${(value.amountCents / 100).toFixed(2).replace('.', ',')} € ${value.kind === 'income' ? 'de' : 'en'} ${value.merchant} registrado.`, aviso: notice, transaction: transaction(rows[0]), duplicate: false, push: push.sent });
     }
     throw new ApiError(404, 'not_found', 'Ruta no disponible.');
   } catch (error) {

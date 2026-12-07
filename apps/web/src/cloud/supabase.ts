@@ -17,6 +17,13 @@ export async function createShortcutToken(db:SupabaseClient,uid:string){
  check(await db.from('shortcut_tokens').delete().eq('user_id',uid));check(await db.from('shortcut_tokens').insert({token_hash,user_id:uid}));return token;
 }
 export async function hasShortcutToken(db:SupabaseClient){return check(await db.from('shortcut_tokens').select('created_at').limit(1)).length>0;}
+export async function savePushSubscription(db:SupabaseClient,uid:string,subscription:PushSubscription){
+ const json=subscription.toJSON(),endpoint=subscription.endpoint;
+ if(!json.keys?.p256dh||!json.keys.auth)throw Error('Suscripción incompleta.');
+ check(await db.from('push_subscriptions').delete().eq('endpoint',endpoint));
+ check(await db.from('push_subscriptions').insert({user_id:uid,endpoint,p256dh:json.keys.p256dh,auth:json.keys.auth,user_agent:navigator.userAgent}));
+}
+export async function deletePushSubscription(db:SupabaseClient,endpoint:string){check(await db.from('push_subscriptions').delete().eq('endpoint',endpoint));}
 export async function fetchShortcutEvents(db:SupabaseClient):Promise<Transaction[]>{
  const rows=check(await db.from('shortcut_events').select('event_id,amount_cents,merchant,bank,kind,occurred_at,created_at').order('occurred_at',{ascending:false}));
  return rows.map(r=>({id:String(r.event_id).slice(0,200),type:r.kind==='income'?'income' as const:'expense' as const,amountCents:r.amount_cents,merchant:String(r.merchant??'').trim().slice(0,200)||'Apple Pay',bank:String(r.bank??'').trim().slice(0,100)||'Efectivo',category:'Otros',date:String(r.occurred_at).slice(0,10),...(r.created_at&&timeInSpain(r.created_at)?{time:timeInSpain(r.created_at)}:{}),source:'shortcut',externalId:String(r.event_id).slice(0,200)}));

@@ -21,7 +21,8 @@
     "react": "latest",
     "react-dom": "latest",
     "tailwindcss": "^4.3.5",
-    "vite": "latest"
+    "vite": "latest",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "latest",

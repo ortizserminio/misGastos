@@ -72,7 +72,7 @@ El receptor (`parseNotification` en `apps/web/api/shortcut.mjs`) lee el aviso de
 
 Los movimientos quedan pendientes de revisar. Si Apple Pay y el banco avisan del mismo gasto en menos de 3 horas, se apunta una vez. El aviso del banco llega cuando vuelve la cobertura, así que también recoge los pagos que el atajo de Cartera no pudo enviar.
 
-La respuesta incluye `aviso`, una frase corta como `−0,50 € en Moneynet S · por revisar`. En los dos atajos, añade **Obtener valor del diccionario** `aviso` y, si tiene valor, **Mostrar notificación** con él, en lugar de mostrar la respuesta entera.
+La respuesta incluye `aviso`, una frase corta como `−0,50 € en Moneynet S · por revisar`. Activa «Avisos en este iPhone» en Ajustes de misGastos, desde la app añadida a la pantalla de inicio. En los dos atajos, desactiva «Notificar al ejecutar» y quita «Mostrar notificación»; misGastos enviará el aviso con su icono y el atajo no necesita mostrar nada.
 .
 .
 .
