@@ -14,7 +14,7 @@ Se hace una sola vez en la app Atajos de iOS. Los enlaces compartidos no contien
 ### misGastos Cartera
 
 1. Crea un atajo llamado **misGastos Cartera**. Añade la acción **Texto** con `PEGA-AQUÍ-TU-CÓDIGO`.
-2. Añade **Obtener contenido de URL**: URL `https://misgastos.vercel.app/api/shortcut`, método **POST** y cabecera `Authorization` con `Bearer ` seguido de la variable **Texto**.
+2. Añade **Obtener contenido de URL**: URL `https://mis-gastos-virid.vercel.app/api/shortcut`, método **POST** y cabecera `Authorization` con `Bearer ` seguido de la variable **Texto**.
 3. En el cuerpo **JSON**, asigna `importe` = Entrada del atajo › Importe, `comercio` = Entrada del atajo › Comercio y `tarjeta` = Entrada del atajo › Tarjeta o pase.
 4. En los detalles del atajo, activa que reciba entrada: **Transacciones** o **Cualquiera**. No añadas «Mostrar notificación» ni «Mostrar resultado».
 
