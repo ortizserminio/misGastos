@@ -8,7 +8,7 @@
 .home-review-icon{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--color-primary-soft);color:var(--color-primary)}
 .home-review-copy{flex:1;min-width:0}.home-review-copy strong{display:block;font-size:16px;font-weight:600}.home-review-copy small{display:block;font-size:13px;color:var(--color-muted)}.home-review b{min-width:24px;height:24px;padding:0 5px;display:grid;place-items:center;border-radius:50%;background:var(--color-warning);color:#fff;font-size:13px}.home-review>svg{color:var(--color-muted)}
 .home-add-content{padding:24px 20px max(30px,env(safe-area-inset-bottom));background:var(--color-bg);border-radius:28px 28px 0 0}.home-add-content h2{font-size:20px;margin:0 0 16px}.home-add-group{background:var(--color-surface);border-radius:18px;overflow:hidden}.home-add-group button,.home-add-cancel{width:100%;min-height:56px;display:flex;align-items:center;gap:12px;padding:0 18px;font-size:16px;text-align:left}.home-add-group button+button{border-top:1px solid var(--color-border)}.home-add-group svg{color:var(--color-primary)}.home-add-cancel{justify-content:center;margin-top:10px;background:var(--color-surface);border-radius:18px;color:var(--color-primary);font-weight:600}
-@media(prefers-color-scheme:dark){[data-theme="pino"] .bottom-nav{--color-nav-glass:rgba(26,31,30,.78);box-shadow:0 8px 28px rgba(0,0,0,.45)}}
+html.dark .bottom-nav{--color-nav-glass:rgba(26,31,30,.78);box-shadow:0 8px 28px rgba(0,0,0,.45)}
 .home-head-actions button{width:44px;height:44px}
 /* Las hojas de Konsta (Añadir, Más) van por encima de la barra de pestañas flotante. */
 .k-app .fixed.z-40.top-0.left-0{z-index:60}.k-sheet{z-index:61}

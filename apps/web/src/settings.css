@@ -27,3 +27,7 @@ button.set-row:hover{background:var(--color-surface-2)}
 .set-card h2 span{display:inline-flex;align-items:center;gap:8px}
 /* Textos y botones sueltos dentro de una tarjeta (p. ej. «Avisos en este iPhone») con el mismo margen que los títulos. */
 .set-card>.hint,.set-card>.error{margin:4px 20px 18px}.set-card>button.secondary{margin:4px 20px 18px}
+/* Apariencia: «Modo» como control segmentado de iOS y «Color» debajo. */
+.set-appearance .set-sub{margin:14px 20px 8px;font-size:var(--text-label);font-weight:600;color:var(--color-muted)}.set-modes{display:flex;gap:2px;margin:0 18px;padding:3px;border-radius:12px;background:var(--color-surface-2)}.set-modes button{flex:1;min-height:44px;border-radius:9px;font-size:var(--text-body);font-weight:500;color:var(--color-ink-2);transition:background-color .2s}.set-modes button.selected{background:var(--color-surface);color:var(--color-ink);font-weight:600;box-shadow:0 1px 4px var(--color-shadow-strong)}.set-mode-hint{margin:8px 20px 0;font-size:var(--text-caption);color:var(--color-muted)}
+@media(prefers-reduced-motion:reduce){.set-modes button{transition:none}}
+html.dark .set-modes button.selected{background:#3A423F}

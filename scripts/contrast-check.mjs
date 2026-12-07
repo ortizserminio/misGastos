@@ -15,11 +15,17 @@ for(const name of ['pino','violeta','cobalto','menta']){
  }
 }
 if(failed)process.exitCode=1;
-const dark=css.match(/@media\(prefers-color-scheme:dark\)\{\[data-theme="pino"\]\{([^}]+)\}/)?.[1];
-if(!dark)throw Error('Falta pino oscuro');
-const darkTokens=Object.fromEntries([...dark.matchAll(/--([\w-]+):(#(?:[\da-f]{6}|[\da-f]{8}))/gi)].map(m=>[m[1],m[2]]));
-for(const [fg,bg] of [['ink','surface'],['ink-2','surface'],['muted','surface'],['primary','surface'],['positive','surface'],['negative','surface'],['ink','bg'],['on-primary','primary']]){
- const a=darkTokens[`color-${fg}`],b=darkTokens[`color-${bg}`];if(!a||!b)throw Error(`pino oscuro: falta ${fg} o ${bg}`);
- const value=ratio(a,b);if(value<4.5){console.error(`pino oscuro: ${fg}/${bg} ${value.toFixed(2)} < 4.5`);failed++;}
+const hexTokens=block=>Object.fromEntries([...block.matchAll(/--([\w-]+):(#(?:[\da-f]{6}|[\da-f]{8}))/gi)].map(m=>[m[1],m[2]]));
+const dark=css.match(/html\.dark\[data-theme\]\{([^}]+)\}/)?.[1];
+if(!dark)throw Error('Falta el modo oscuro');
+for(const name of ['pino','violeta','cobalto','menta']){
+ const own=css.match(new RegExp(String.raw`html\.dark\[data-theme="${name}"\]\{([^}]+)\}`))?.[1]??'';
+ if(name!=='pino'&&!own)throw Error(`Falta ${name} oscuro`);
+ const darkTokens={...hexTokens(dark),...hexTokens(own)};
+ for(const [fg,bg] of [['ink','surface'],['ink-2','surface'],['muted','surface'],['primary','surface'],['positive','surface'],['negative','surface'],['ink','bg'],['on-primary','primary']]){
+  const a=darkTokens[`color-${fg}`],b=darkTokens[`color-${bg}`];if(!a||!b)throw Error(`${name} oscuro: falta ${fg} o ${bg}`);
+  const value=ratio(a,b);if(value<4.5){console.error(`${name} oscuro: ${fg}/${bg} ${value.toFixed(2)} < 4.5`);failed++;}
+ }
+ console.log(`${name} oscuro: contrastes comprobados`);
 }
 if(failed)process.exitCode=1;

@@ -247,6 +247,13 @@ describe('personal finance workflow',()=>{
   const saved=cloud.save.mock.calls.at(-1)![0].transactions.find((t:{id:string})=>t.id==='ev9');
   expect(saved).toMatchObject({bank:'BBVA'});expect(saved.pending).toBeUndefined();
  });
+ it('opens Patrimonio with amounts hidden until the eye is tapped',()=>{
+  localStorage.setItem('misgastos.local.v1',JSON.stringify({...emptyData(),assets:[{id:'a1',type:'Cuenta',bank:'N26',name:'Principal',color:'#174B47',notes:'',valuations:[{date:'2026-01-01',valueCents:123456}]}]}));
+  render(<App/>);fireEvent.click(screen.getByRole('button',{name:/Patrimonio/}));
+  expect(screen.queryByText(/1\.?234,56/)).toBeNull();expect(screen.getAllByText('•••• €').length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByRole('button',{name:'Mostrar importes'}));
+  expect(screen.getAllByText(/1\.?234,56/).length).toBeGreaterThan(0);
+ });
  it('transfers money between two accounts from Patrimonio without counting it as spending',()=>{
   const acc=(name:string,value:number,color:string)=>({id:name,type:'Cuenta' as const,bank:name,name,color,notes:'',valuations:[],openingBalance:{date:'2026-01-01',valueCents:value}});
   localStorage.setItem('misgastos.local.v1',JSON.stringify({...emptyData(),accounts:['Efectivo','Trade Republic','BBVA'],assets:[acc('Trade Republic',100000,'#252525'),acc('BBVA',20000,'#123D82')]}));
@@ -258,7 +265,7 @@ describe('personal finance workflow',()=>{
   fireEvent.click(screen.getByRole('button',{name:'Guardar transferencia'}));
   const saved=JSON.parse(localStorage.getItem('misgastos.local.v1')!);
   expect(saved.transactions[0]).toMatchObject({type:'transfer',amountCents:2000,bank:'Trade Republic',toAccount:'BBVA'});
-  expect(screen.getByText(/980,00/)).toBeTruthy();expect(screen.getByText(/220,00/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Mostrar importes'}));expect(screen.getByText(/980,00/)).toBeTruthy();expect(screen.getByText(/220,00/)).toBeTruthy();
   fireEvent.click(within(screen.getByRole('navigation')).getByRole('button',{name:'Inicio'}));
   expect(screen.getAllByText(/0,00 €/).length).toBeGreaterThan(0);
  });
