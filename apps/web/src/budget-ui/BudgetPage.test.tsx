@@ -89,9 +89,9 @@ it('rejects malformed planned spend and records actual savings separately',()=>{
 });
 
 
-it('opens the budget from the existing Gastos home card',()=>{
+it('opens the budget from the main tab',()=>{
  localStorage.clear();render(<App/>);
- fireEvent.click(screen.getByRole('button',{name:/Mis presupuestos/}));
+ fireEvent.click(screen.getByRole('button',{name:'Presupuesto'}));
  expect(screen.getByRole('heading',{name:'Presupuestos'})).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'Recurrentes y deudas'}));
  expect(screen.getByRole('heading',{name:'Recurrentes y deudas.'})).toBeTruthy();

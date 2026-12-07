@@ -1,6 +1,6 @@
 # Estándar visual: tipografía y radios
 
-La interfaz usa Instrument Sans. Los tamaños se eligen por función, con los tokens de `apps/web/src/tokens.css`.
+La interfaz usa la tipografía nativa de iPhone, con alternativas del sistema. Los tamaños se eligen por función, con los tokens de `apps/web/src/tokens.css`.
 
 | Token | Móvil | Interlineado | Uso |
 | --- | ---: | ---: | --- |

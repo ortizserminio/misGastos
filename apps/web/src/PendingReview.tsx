@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {ArrowLeft,Check,ChevronDown,ChevronRight,Trash2} from 'lucide-react';
 import {money,type Transaction} from './domain';
+import {Toggle} from 'konsta/react';
 import './review.css';
 type Props={items:Transaction[];accounts:string[];categories:string[];onConfirm:(t:Transaction)=>void;onDelete:(id:string)=>void;onBack:()=>void};
 const when=(t:Transaction)=>`${new Date(t.date+'T12:00:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})}${t.time?` · ${t.time}`:''}`;
@@ -12,7 +13,7 @@ function Editor({t,accounts,categories,onConfirm,onDelete}:{t:Transaction}&Omit<
   <label>Comercio<input aria-label={`Comercio de ${t.merchant}`} value={merchant} maxLength={200} onChange={e=>setMerchant(e.target.value)}/></label>
   <div className="review-fields"><label>Cuenta<select aria-label={`Cuenta de ${t.merchant}`} value={bank} onChange={e=>setBank(e.target.value)}>{Array.from(new Set([...accounts,bank])).map(a=><option key={a}>{a}</option>)}</select></label>
    <label>Categoría<select aria-label={`Categoría de ${t.merchant}`} value={category} onChange={e=>setCategory(e.target.value)}>{Array.from(new Set([...(t.type==='income'?['Nómina','Venta','Otros']:categories),category])).map(c=><option key={c}>{c}</option>)}</select></label></div>
-  <label className="review-check"><input type="checkbox" checked={deduct} onChange={e=>setDeduct(e.target.checked)}/> {t.type==='income'?'Sumar al saldo':'Descontar del saldo'} de {bank}</label>
+  <label className="review-check"><Toggle checked={deduct} onChange={e=>setDeduct(e.target.checked)}/> {t.type==='income'?'Sumar al saldo':'Descontar del saldo'} de {bank}</label>
   <div className="review-actions"><button className="icon-button compact danger" aria-label={`Borrar ${t.merchant}`} onClick={()=>onDelete(t.id)}><Trash2 size={18}/></button><button className="primary" onClick={confirm}><Check size={18}/> Confirmar</button></div>
  </div>;
 }

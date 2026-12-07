@@ -8,6 +8,20 @@ import {accountBalance,banks} from './assets';
 
 beforeEach(()=>{cleanup();localStorage.clear();HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};vi.stubGlobal('confirm',()=>true);});
 describe('personal finance workflow',()=>{
+ it('opens search, review and the new main tabs',()=>{
+  render(<App/>);
+  fireEvent.click(screen.getByRole('button',{name:'Buscar'}));
+  expect(screen.getByLabelText('Buscar movimientos')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Revisar'}));
+  expect(screen.getByText('Todo revisado')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Inicio'}));
+  fireEvent.click(screen.getByRole('button',{name:'Más'}));
+  fireEvent.click(screen.getByRole('button',{name:'Presupuestos'}));
+  expect(screen.getByRole('heading',{name:'Presupuestos'})).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Asistente'}));
+  fireEvent.click(screen.getByRole('button',{name:'Informes'}));
+  expect(screen.getByRole('heading',{name:'Desglose de gastos'})).toBeTruthy();
+ });
  it('opens monthly income origins with the same total as the home card',()=>{
   const month=today().slice(0,7);
   const transactions=[
@@ -16,7 +30,7 @@ describe('personal finance workflow',()=>{
   ];
   localStorage.setItem('misgastos.local.v1',JSON.stringify({...emptyData(),transactions}));
   render(<App/>);
-  const card=screen.getByRole('button',{name:/ENTRADAS DEL MES.*ver de dónde vienen/i});
+  const card=screen.getByRole('button',{name:/Entradas del mes \+/i});
   expect(card.textContent).toContain('+191,34');
   fireEvent.click(card);
   expect(screen.getByRole('heading',{name:'Entradas'})).toBeTruthy();
@@ -82,8 +96,8 @@ describe('personal finance workflow',()=>{
  it('offers investments only through the expense category',()=>{
   render(<App/>);
   fireEvent.click(screen.getByRole('button',{name:'Añadir movimiento'}));
-  expect(screen.getByRole('button',{name:'Gasto'}).getAttribute('aria-pressed')).toBe('true');
-  expect(screen.getByRole('button',{name:'Ingreso'})).toBeTruthy();
+  expect(within(document.querySelector('.modal')!).getByRole('button',{name:'Gasto'}).getAttribute('aria-pressed')).toBe('true');
+  expect(within(document.querySelector('.modal')!).getByRole('button',{name:'Ingreso'})).toBeTruthy();
   expect(screen.queryByRole('button',{name:/^Inversión$/})).toBeNull();
   fireEvent.click(screen.getByRole('button',{name:'Siguiente'}));
   expect(screen.getByRole('button',{name:'Inversiones'})).toBeTruthy();
@@ -176,9 +190,9 @@ describe('personal finance workflow',()=>{
   expect(cloud.logout).toHaveBeenCalled();
  });
  it('shows the brand header only on the home screen and a redesigned settings page',()=>{
-  render(<App/>);expect(screen.getByRole('button',{name:'misGastos inicio'})).toBeTruthy();
+  render(<App/>);expect(screen.getByRole('heading',{name:'Inicio'})).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'Ajustes'}));
-  expect(screen.queryByRole('button',{name:'misGastos inicio'})).toBeNull();
+  expect(screen.queryByRole('heading',{name:'Inicio'})).toBeNull();
   expect(screen.getByRole('button',{name:/Importar movimientos/})).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:/Titular de las cuentas/}));
   fireEvent.change(screen.getByLabelText('Titular de las cuentas'),{target:{value:'Ana Prueba Ejemplo'}});

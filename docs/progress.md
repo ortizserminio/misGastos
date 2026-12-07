@@ -153,3 +153,6 @@
 - Límite de 30 preguntas por usuario y día (`chat_usage` y `bump_chat_usage` en `supabase/schema.sql`).
 - Sin clave configurada, el servidor responde 503 y la app muestra el asistente local por reglas de antes.
 - Activación (manual): 1) crear una clave gratuita en Google AI Studio; 2) añadir `GEMINI_API_KEY` en Vercel → Settings → Environment Variables (Production y Preview); 3) ejecutar en el SQL Editor de Supabase el bloque «Chat con IA» del final de `supabase/schema.sql`.
+2026-12-07: Portada Inicio rediseñada con tema Pino, fuente del sistema, movimientos agrupados, acciones rápidas, menú Más y barra flotante de cinco pestañas con Konsta.
+Konsta carga `konsta/react/theme.css` junto a las capas theme/utilities de Tailwind; se omite preflight para conservar el CSS de las demás pantallas. Pasan pruebas web, Vercel, compilación y comprobaciones de contraste, tipografía y altura.
+La revisión visual en navegador queda pendiente: el host del navegador de esta sesión no está disponible.
