@@ -71,8 +71,20 @@ test('shortcut stores the event for the token owner', async () => {
   const res = response(); await shortcut(shortcutRequest(`Bearer ${token}`), res);
   assert.equal(res.statusCode, 201);
   assert.ok(calls[1].path.includes('user_id=eq.u1'));
-  assert.equal(calls[2].body.user_id, 'u1');
+  assert.equal(calls[3].body.user_id, 'u1');
   assert.equal(res.body.transaction.amountCents, 1234);
+});
+
+test('shortcut ignores notifications without movements', async () => {
+  mockFetch([['rest/v1/shortcut_tokens', () => [200, [{ user_id: 'u1' }]]]]);
+  const res = response(); await shortcut(shortcutRequest(`Bearer ${token}`, { origen: 'notificacion', app: 'N26', texto: 'Tu código de verificación es 123456' }), res);
+  assert.equal(res.statusCode, 200); assert.equal(res.body.ignored, true);
+});
+
+test('shortcut ignores an expense already received from the other origin', async () => {
+  mockFetch([['rest/v1/shortcut_tokens', () => [200, [{ user_id: 'u1' }]]], ['rest/v1/shortcut_events?', path => [200, path.includes('origin=neq.') ? [{ event_id: 'other' }] : []]]]);
+  const res = response(); await shortcut(shortcutRequest(`Bearer ${token}`), res);
+  assert.equal(res.statusCode, 200); assert.equal(res.body.duplicate, true);
 });
 
 test('shortcut does not duplicate a repeated event of the same user', async () => {

@@ -49,7 +49,24 @@ export function input(body) {
   return { amountCents, merchant, bank, card, eventId, date };
 }
 function transaction(row) {
-  return { id: row.event_id, type: 'expense', amountCents: row.amount_cents, merchant: row.merchant, bank: row.bank ?? '', category: 'Otros', date: row.occurred_at.slice(0, 10), source: 'shortcut', externalId: row.event_id };
+  return { id: row.event_id, type: row.kind === 'income' ? 'income' : 'expense', amountCents: row.amount_cents, merchant: row.merchant, bank: row.bank ?? '', category: 'Otros', date: row.occurred_at.slice(0, 10), source: 'shortcut', externalId: row.event_id };
+}
+
+export function parseNotification({ app, titulo, subtitulo, texto }) {
+  const content = [titulo, subtitulo, texto].filter(v => typeof v === 'string').join(' ');
+  if (/c[oó]digo|verificaci[oó]n|contrase[nñ]a|inicio de sesi[oó]n|saldo disponible|tu tarjeta ha sido/i.test(content)) return null;
+  const amount = content.match(/(?:[+\-−]\s*)?(?:€\s*\d[\d.,]*|\d[\d.,]*\s*(?:€|EUR))/i);
+  if (!amount) return null;
+  const income = /has recibido|recibido|te ha enviado|te han enviado|ingreso|abono|transferencia recibida|devoluci[oó]n/i.test(content) || /^\+/.test(amount[0]);
+  const expense = /has pagado|pago|compra|cargo|has gastado|retirada|domiciliaci[oó]n|enviado/i.test(content) || /^[\-−]/.test(amount[0]);
+  if (!income && !expense) return null;
+  let amountCents;
+  try { amountCents = cents(amount[0]); } catch { return null; }
+  const bizum = /bizum/i.test(content) && income;
+  const name = bizum && content.slice(content.indexOf(amount[0]) + amount[0].length).match(/\bde\s+([^.,]+?)(?:\s+(?:por|con|para)\b|$)/i)?.[1];
+  const place = content.match(/\ben\s+([^.,]+)/i)?.[1] ?? (expense ? content.match(/\ba\s+([^.,]+)/i)?.[1] : null);
+  const merchant = optional(bizum ? (name ? `Bizum de ${name}` : 'Bizum recibido') : place ?? titulo ?? app, 200) ?? 'N26';
+  return { kind: income ? 'income' : 'expense', amountCents, merchant, bank: optional(app, 100) ?? 'N26' };
 }
 
 export default async function handler(req, res) {
@@ -58,16 +75,26 @@ export default async function handler(req, res) {
     const path = new URL(req.url, 'https://misgastos.invalid').pathname;
     if (req.method === 'GET' && path.endsWith('/health')) return json(res, 200, { ok: true, service: 'misGastos' });
     if (req.method === 'POST' && path.endsWith('/shortcut')) {
-      const value = input(req.body);
+      let body = req.body;
+      if (typeof body === 'string') { try { body = JSON.parse(body); } catch { fail('El cuerpo debe ser JSON.'); } }
+      const notification = body?.origen === 'notificacion' || ((body?.texto !== undefined || body?.titulo !== undefined) && body?.importe === undefined);
+      const parsed = notification ? parseNotification(body) : null;
+      if (notification && !parsed) return json(res, 200, { ok: true, ignored: true, message: 'Notificación sin movimiento: no se ha apuntado nada.' });
+      const value = notification ? { ...parsed, card: null, date: isoDate(), eventId: optional(body.idEvento, 128) ?? `auto-${createHash('sha256').update(`${body.app ?? ''}|${body.titulo ?? ''}|${body.subtitulo ?? ''}|${body.texto ?? ''}|${new Date().toISOString().slice(0, 16)}`).digest('hex').slice(0, 32)}` } : { ...input(body), kind: 'expense' };
       const existing = await supabase(`rest/v1/shortcut_events?event_id=eq.${encodeURIComponent(value.eventId)}&user_id=eq.${userId}&select=*`);
       if (existing.length) {
         const row = existing[0];
         if (row.amount_cents !== value.amountCents || row.merchant !== value.merchant) throw new ApiError(409, 'idempotency_conflict', 'Este idEvento ya se usó con otro pago. Usa un idEvento con segundos (por ejemplo la fecha con formato ISO 8601) o quítalo.');
         return json(res, 200, { ok: true, message: 'Este pago ya estaba registrado.', transaction: transaction(row), duplicate: true });
       }
+      if (value.kind === 'expense') {
+        const since = new Date(Date.now() - 20 * 60 * 1000).toISOString();
+        const other = await supabase(`rest/v1/shortcut_events?user_id=eq.${userId}&amount_cents=eq.${value.amountCents}&kind=eq.expense&origin=neq.${notification ? 'notificacion' : 'wallet'}&created_at=gte.${encodeURIComponent(since)}&select=event_id&limit=1`);
+        if (other.length) return json(res, 200, { ok: true, duplicate: true, message: 'Este pago ya había llegado por otra vía.' });
+      }
       const bank = value.bank ?? value.card ?? 'Apple Pay';
-      const rows = await supabase('rest/v1/shortcut_events', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ event_id: value.eventId, user_id: userId, amount_cents: value.amountCents, merchant: value.merchant, bank, card: value.card, occurred_at: `${value.date}T12:00:00Z` }) });
-      return json(res, 201, { ok: true, message: `Gasto de ${(value.amountCents / 100).toFixed(2).replace('.', ',')} € en ${value.merchant} registrado.`, transaction: transaction(rows[0]), duplicate: false });
+      const rows = await supabase('rest/v1/shortcut_events', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ event_id: value.eventId, user_id: userId, amount_cents: value.amountCents, merchant: value.merchant, bank, card: value.card, kind: value.kind, origin: notification ? 'notificacion' : 'wallet', occurred_at: `${value.date}T12:00:00Z` }) });
+      return json(res, 201, { ok: true, message: `${value.kind === 'income' ? 'Ingreso' : 'Gasto'} de ${(value.amountCents / 100).toFixed(2).replace('.', ',')} € ${value.kind === 'income' ? 'de' : 'en'} ${value.merchant} registrado.`, transaction: transaction(rows[0]), duplicate: false });
     }
     throw new ApiError(404, 'not_found', 'Ruta no disponible.');
   } catch (error) {

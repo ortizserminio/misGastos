@@ -59,6 +59,12 @@ La idempotencia protege reintentos del mismo evento. Dos automatizaciones indepe
 Primero probar receptor, banco y duplicados con el simulador local y datos sintéticos. Después elegir alojamiento HTTPS y configurar autenticación, aislamiento de datos, límites y copias. Finalmente comprobar manualmente Atajos en el iPhone: valores disponibles, red, respuesta de error, reintento y ejecución bloqueada. La última prueba depende del dispositivo y no está sustituida por pruebas de escritorio.
 
 Referencias: [Apple: disparadores de transacciones](https://support.apple.com/en-bh/guide/shortcuts/apd65c67538a/ios), [Apple: peticiones API desde Atajos](https://support.apple.com/en-lamr/guide/shortcuts/apd58d46713f/ios), [Apple: App Intents](https://developer.apple.com/documentation/appintents).
+
+## Notificaciones del banco (iOS 27)
+
+En Atajos, crea una automatización **Notificación** para N26. Elige **Ejecutar inmediatamente** y desactiva «Notificar al ejecutar». Añade **Obtener contenido de URL** con la misma URL y el mismo token Bearer del atajo de Cartera. Usa POST y cuerpo JSON: `origen` = `notificacion`, `app` = `N26`, `titulo` = Entrada del atajo › Título, `subtitulo` = Entrada del atajo › Subtítulo, `texto` = Entrada del atajo › Cuerpo.
+
+Los movimientos quedan pendientes de revisar. Si Apple Pay y N26 notifican el mismo gasto, se descarta el segundo importe coincidente dentro de 20 minutos. Los avisos sin importe y los de seguridad se ignoran.
 .
 .
 .

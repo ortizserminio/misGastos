@@ -97,3 +97,14 @@ end $$;
 revoke all on function public.bump_chat_usage(uuid, date, integer) from public, anon, authenticated;
 grant execute on function public.bump_chat_usage(uuid, date, integer) to service_role;
 grant select, insert, update on public.chat_usage to service_role;
+
+alter table public.shortcut_events add column if not exists kind text not null default 'expense';
+alter table public.shortcut_events add column if not exists origin text not null default 'wallet';
+do $$ begin
+  if not exists (select 1 from pg_constraint where conrelid = 'public.shortcut_events'::regclass and conname = 'shortcut_events_kind_check') then
+    alter table public.shortcut_events add constraint shortcut_events_kind_check check (kind in ('expense','income'));
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.shortcut_events'::regclass and conname = 'shortcut_events_origin_check') then
+    alter table public.shortcut_events add constraint shortcut_events_origin_check check (origin in ('wallet','notificacion'));
+  end if;
+end $$;
