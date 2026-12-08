@@ -4,7 +4,7 @@
 const euros = cents => Math.round(cents) / 100;
 const MAX_ROWS = 40;
 const isMonth = v => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
-const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v + 'T12:00:00Z').toISOString().slice(0, 10) === v;
 const clean = (v, max = 80) => typeof v === 'string' ? v.trim().slice(0, max) : '';
 const norm = v => clean(v, 200).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ');
 export function shiftMonth(month, delta) { const [y, m] = month.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + delta, 1)); return d.toISOString().slice(0, 7); }
@@ -96,6 +96,7 @@ export function matchName(raw, names) {
   const exact = names.find(n => norm(n) === q); if (exact) return exact;
   const partial = names.filter(n => norm(n).includes(q) || q.includes(norm(n)));
   if (partial.length === 1) return partial[0];
+  if (partial.length > 1) return null;
   const scored = names.map(n => [n, distance(q, norm(n))]).filter(([n, dist]) => dist <= Math.max(1, Math.floor(norm(n).length / 4))).sort((a, b) => a[1] - b[1]);
   return scored.length && (scored.length === 1 || scored[0][1] < scored[1][1]) ? scored[0][0] : null;
 }
@@ -109,13 +110,14 @@ export function prepararMovimientos(data, args, today) {
     const n = i + 1, type = TYPES[m?.tipo], amount = typeof m?.importe === 'number' ? m.importe : Number(String(m?.importe ?? '').replace(',', '.'));
     const amountCents = Math.round(amount * 100), merchant = clean(m?.concepto, 120);
     if (!type) return errores.push(`${n}: tipo no válido`);
-    if (!Number.isFinite(amount) || amountCents <= 0 || amountCents > 99999999) return errores.push(`${n}: falta un importe válido`);
+    if (!Number.isFinite(amount) || !Number.isSafeInteger(amount * 100) || amountCents <= 0 || amountCents > 99999999) return errores.push(`${n}: falta un importe válido`);
     if (!merchant) return errores.push(`${n}: falta el concepto`);
     const bank = matchName(m?.cuenta, accounts);
     if (!bank) return errores.push(`${n}: no reconozco la cuenta «${clean(m?.cuenta, 40)}». Cuentas: ${accounts.join(', ') || 'ninguna'}`);
     let toAccount;
     if (type === 'transfer') { toAccount = matchName(m?.cuenta_destino, accounts); if (!toAccount || toAccount === bank) return errores.push(`${n}: falta una cuenta de destino distinta`); }
-    const category = type === 'transfer' ? 'Transferencia' : matchName(m?.categoria, cats) ?? (cats.includes('Otros') ? 'Otros' : cats[0] ?? 'Otros');
+    const category = type === 'transfer' ? 'Transferencia' : type === 'income' ? matchName(m?.categoria, ['Nómina', 'Venta', 'Otros']) ?? 'Otros' : matchName(m?.categoria, cats) ?? (cats.includes('Otros') ? 'Otros' : cats[0] ?? 'Otros');
+    if (m?.fecha && !isDate(m.fecha)) return errores.push(`${n}: fecha no válida`);
     const date = isDate(m?.fecha) && m.fecha <= today && m.fecha >= oldest ? m.fecha : today;
     drafts.push({ type, amountCents, merchant, bank, ...(toAccount ? { toAccount } : {}), category, date });
   });

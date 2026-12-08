@@ -63,7 +63,10 @@ export async function answer(history, data, today, drafts = []) {
         let args = {};
         try { const raw = call.function.arguments; args = typeof raw === 'string' && raw.trim() ? JSON.parse(raw) : (raw ?? {}); } catch { args = {}; }
         const prepared = prepararMovimientos(data, args, today);
-        drafts.splice(0, drafts.length, ...prepared.drafts.slice(0, 10));
+        for (const draft of prepared.drafts) {
+          if (drafts.length >= 10) break;
+          if (!drafts.some(existing => JSON.stringify(existing) === JSON.stringify(draft))) drafts.push(draft);
+        }
         out = prepared.result;
       } else out = runTool(call.function?.name, call.function?.arguments, data, today);
       messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(out) });

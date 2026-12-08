@@ -2,12 +2,24 @@
 import React from 'react';
 import {afterEach,describe,it,expect,vi} from 'vitest';
 import {render,screen,fireEvent,cleanup,waitFor} from '@testing-library/react';
-import Chat,{plain} from './Chat';
+import Chat,{plain,askChat,draftsToTransactions} from './Chat';
+import {emptyData,validTransaction,validateBackup,mergeTransactions} from './domain';
 
 afterEach(cleanup);
 const ok=(body:unknown,status=200)=>Promise.resolve(new Response(JSON.stringify(body),{status}));
 
 describe('Chat',()=>{
+ it('rejects malformed drafts before they can become saved transactions',async()=>{
+  const drafts=[{type:'transfer',amountCents:100,merchant:'Ahorro',bank:'N26',toAccount:'N26',category:'Transferencia',date:'2026-02-30'},{type:'expense',amountCents:100000000,merchant:'Exceso',bank:'N26',category:'Otros',date:'2026-12-01'}];
+  const result=await askChat('token',[],(()=>ok({reply:'Listo',drafts})) as unknown as typeof fetch);
+  expect(result.drafts).toEqual([]);
+ });
+ it('converts an accepted draft into a transaction that survives backup and sync validation',()=>{
+  const items=draftsToTransactions([{type:'transfer',amountCents:100,merchant:'Ahorro',bank:'N26',toAccount:'BBVA',category:'Transferencia',date:'2026-12-01'}],false);
+  expect(validTransaction(items[0])).toBe(true);
+  expect(validateBackup(JSON.stringify({...emptyData(),transactions:items})).transactions).toHaveLength(1);
+  expect(mergeTransactions([],items)).toHaveLength(1);
+ });
  it('shows the local assistant when there is no cloud session',()=>{
   render(<Chat fallback={<p>Asistente básico</p>}/>);
   expect(screen.getByText('Asistente básico')).toBeTruthy();
@@ -69,6 +81,15 @@ describe('Chat',()=>{
   const [[items,review]]=onRecord.mock.calls;
   expect(review).toBe(false);expect(items[0]).toMatchObject({type:'transfer',bank:'N26',toAccount:'BBVA',category:'Transferencia'});expect(items[0].pending).toBeUndefined();
   expect(screen.getByText(/Apuntado/)).toBeTruthy();
+  await waitFor(()=>expect(document.activeElement).toBe(screen.getByText(/Apuntado/)));
+ });
+ it('keeps the card actionable when saving fails',async()=>{
+  const fetcher=()=>ok({reply:'Listo.',drafts:[{type:'expense',amountCents:100,merchant:'Pan',bank:'N26',category:'Otros',date:'2026-12-01'}]});
+  render(<Chat getToken={async()=>'token'} fallback={<p>básico</p>} fetcher={fetcher as unknown as typeof fetch} onRecord={()=>{throw Error('No se pudo guardar');}}/>);
+  fireEvent.click(screen.getByRole('button',{name:'¿Cómo voy este mes?'}));
+  fireEvent.click(await screen.findByRole('button',{name:'Apuntar'}));
+  expect(screen.getByRole('alert').textContent).toBe('No se pudo guardar');
+  expect(screen.getByRole('button',{name:'Apuntar'})).toBeTruthy();
  });
  it('turns light Markdown into plain text',()=>{
   expect(plain('## Resumen\n* **Ocio**: 20 €\n- Bar: 5 €')).toBe('Resumen\n• Ocio: 20 €\n• Bar: 5 €');

@@ -218,3 +218,29 @@ test('the chat answer returns the drafts the model prepared', async () => {
   await chat(request({ messages: [{ role: 'user', content: 'hola' }] }), plainRes);
   assert.equal(plainRes.body.drafts, undefined);
 });
+
+test('preparation rejects fractional cents and impossible dates', () => {
+  const { drafts, result } = prepararMovimientos(data, { movimientos: [
+    { tipo: 'gasto', importe: 1.234, concepto: 'A', cuenta: 'N26' },
+    { tipo: 'gasto', importe: 1, concepto: 'B', cuenta: 'N26', fecha: '2026-02-30' },
+  ] }, today);
+  assert.equal(drafts.length, 0); assert.equal(result.errores.length, 2);
+});
+
+test('ambiguous partial account names are not guessed by typo distance', () => {
+  assert.equal(matchName('Banco', ['Banco A', 'Banco XYZ']), null);
+});
+
+test('income category defaults to an income category instead of the first expense category', () => {
+  const { drafts } = prepararMovimientos(data, { movimientos: [{ tipo: 'ingreso', importe: 50, concepto: 'Bizum', cuenta: 'N26' }] }, today);
+  assert.equal(drafts[0].category, 'Otros');
+});
+
+test('multiple preparation calls keep distinct drafts without repeating the same call', async () => {
+  process.env.AI_API_KEY = 'ai-key'; process.env.AI_BASE_URL = AI;
+  const call = (id, concepto) => ({ id, type: 'function', function: { name: 'preparar_movimientos', arguments: JSON.stringify({ movimientos: [{ tipo: 'gasto', importe: 12, concepto, cuenta: 'N26' }] }) } });
+  mockFetch({ aiReplies: [{ role: 'assistant', content: null, tool_calls: [call('a','Cafe'), call('b','Pan'), call('c','Cafe')] }, { role: 'assistant', content: 'Listo.' }] });
+  const drafts = [];
+  await answer([{ role: 'user', content: 'Apunta cafe y pan' }], data, today, drafts);
+  assert.deepEqual(drafts.map(d => d.merchant), ['Cafe', 'Pan']);
+});

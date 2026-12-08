@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {ArrowDownLeft,ArrowLeftRight,ArrowUp,ArrowUpRight,Check,MessageCircle,SquarePen,X} from 'lucide-react';
-import {money,TRANSFER,type Transaction} from './domain';
+import {money,TRANSFER,validTransaction,type Transaction} from './domain';
 import './chat.css';
 
 // A movement the AI prepared from what the user wrote. Nothing is saved until the user taps a button on its card.
@@ -10,7 +10,7 @@ const suggestions=['¿Cómo voy este mes?','¿En qué gasto más este mes?','Apu
 // The model may answer with light Markdown; show it as plain text.
 export const plain=(text:string)=>text.replace(/\*\*(.+?)\*\*/g,'$1').replace(/^\s*[*-]\s+/gm,'• ').replace(/^#+\s*/gm,'').trim();
 
-const validDraft=(d:any):d is ChatDraft=>d&&['expense','income','transfer'].includes(d.type)&&Number.isSafeInteger(d.amountCents)&&d.amountCents>0&&typeof d.merchant==='string'&&!!d.merchant&&typeof d.bank==='string'&&!!d.bank&&typeof d.category==='string'&&typeof d.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d.date)&&(d.type!=='transfer'||typeof d.toAccount==='string');
+const validDraft=(d:any):d is ChatDraft=>validTransaction({...d,id:'draft',source:'manual',category:d?.type==='transfer'?TRANSFER:d?.category});
 
 export async function askChat(token:string,messages:ChatMessage[],fetcher:typeof fetch=fetch):Promise<{reply:string;remaining?:number;drafts:ChatDraft[]}>{
  const response=await fetcher('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({messages:messages.map(({role,content})=>({role,content}))})});
@@ -27,12 +27,13 @@ export function draftsToTransactions(drafts:ChatDraft[],review:boolean):Transact
 const day=(date:string)=>{const t=new Date(),y=new Date();y.setDate(t.getDate()-1);const iso=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;return date===iso(t)?'hoy':date===iso(y)?'ayer':new Date(date+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'});};
 
 function DraftCard({drafts,onRecord}:{drafts:ChatDraft[];onRecord?:(items:Transaction[],review:boolean)=>void}){
- const [items,setItems]=useState(drafts),[done,setDone]=useState<''|'recorded'|'review'>('');
+ const [items,setItems]=useState(drafts),[done,setDone]=useState<''|'recorded'|'review'>(''),[saveError,setSaveError]=useState('');
+ const heading=useRef<HTMLElement>(null);
  if(!items.length&&!done)return <p className="chat-drafts-gone">Has quitado todos los movimientos.</p>;
  const count=items.length===1?'1 movimiento':`${items.length} movimientos`;
- const act=(review:boolean)=>{onRecord?.(draftsToTransactions(items,review),review);setDone(review?'review':'recorded');};
+ const act=(review:boolean)=>{try{onRecord?.(draftsToTransactions(items,review),review);setSaveError('');setDone(review?'review':'recorded');requestAnimationFrame(()=>heading.current?.focus());}catch(e){setSaveError((e as Error).message);}};
  return <section className={`chat-drafts${done?' is-done':''}`} aria-label="Movimientos preparados">
-  <header>{done==='recorded'?<><Check size={16}/> {items.length===1?'Apuntado':'Apuntados'}</>:done==='review'?<><Check size={16}/> {items.length===1?'Enviado':'Enviados'} a Revisar</>:<>{count} {items.length===1?'listo':'listos'} para apuntar</>}</header>
+  <header ref={heading} tabIndex={-1} aria-live="polite">{done==='recorded'?<><Check size={16}/> {items.length===1?'Apuntado':'Apuntados'}</>:done==='review'?<><Check size={16}/> {items.length===1?'Enviado':'Enviados'} a Revisar</>:<>{count} {items.length===1?'listo':'listos'} para apuntar</>}</header>
   <ul>{items.map((d,i)=>{const Icon=d.type==='income'?ArrowDownLeft:d.type==='transfer'?ArrowLeftRight:ArrowUpRight;return <li key={i}>
    <span className={`chat-draft-icon ${d.type}`}><Icon size={17}/></span>
    <span className="chat-draft-text"><strong>{d.merchant}</strong><small>{d.type==='transfer'?`${d.bank} → ${d.toAccount}`:`${d.bank} · ${d.category}`} · {day(d.date)}</small></span>
@@ -40,6 +41,7 @@ function DraftCard({drafts,onRecord}:{drafts:ChatDraft[];onRecord?:(items:Transa
    {!done&&<button type="button" className="chat-draft-remove" aria-label={`Quitar ${d.merchant}`} onClick={()=>setItems(items.filter((_,j)=>j!==i))}><X size={16}/></button>}
   </li>;})}</ul>
   {!done&&onRecord&&<div className="chat-draft-actions"><button type="button" className="chat-draft-primary" onClick={()=>act(false)}>Apuntar</button><button type="button" onClick={()=>act(true)}>Mandar a revisar</button></div>}
+  {saveError&&<p role="alert">{saveError}</p>}
  </section>;
 }
 
