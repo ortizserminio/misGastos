@@ -2,7 +2,7 @@
 .app-shell:has(.chat-page){display:flex;flex-direction:column;height:calc(100vh / var(--zoom));height:calc(100dvh / var(--zoom));overflow:hidden;padding-top:var(--space-4);padding-bottom:calc(24px + 64px + env(safe-area-inset-bottom) + 12px)}
 .app-shell:has(.chat-page) main{flex:1;min-height:0;display:flex;flex-direction:column}
 .app-shell:has(.chat-page) .app-footer{display:none}
-.chat-top{display:flex;justify-content:flex-end}
+.chat-top{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:44px;padding:0 var(--space-1)}
 .chat-new{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--color-surface);border:1px solid var(--color-border);color:var(--color-ink-2)}
 .chat-content{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:var(--space-2) var(--space-1)}
 .chat-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;gap:16px;padding:var(--space-4) 0}
@@ -25,7 +25,7 @@
 .chat-form.open .chat-send{margin-left:auto}
 .chat-send{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--color-primary);color:var(--color-on-primary)}
 .chat-send:disabled{opacity:.35}
-.chat-meta{text-align:center;font-size:var(--text-caption);line-height:var(--leading-caption);color:var(--color-muted)}
+.chat-meta{flex:1;min-width:0;text-align:left;font-size:var(--text-caption);line-height:var(--leading-caption);color:var(--color-muted)}
 .chat-unavailable{margin-bottom:var(--space-4)}
 @media (max-width:760px){
  .app-shell:has(.chat-page){padding-top:var(--space-3);padding-bottom:calc(24px + 64px + env(safe-area-inset-bottom) + 12px)}
@@ -33,3 +33,36 @@
 .chat-suggestions button{min-height:44px}
 /* La reserva para la barra de pestañas ya la pone .app-shell; main no la repite en el chat. */
 .app-shell:has(.chat-page) main{padding-bottom:0}
+
+/* Each turn holds its bubble and, for replies, the card of prepared movements. */
+.chat-turn{display:flex;flex-direction:column;gap:var(--space-2)}
+.chat-turn-mine{align-items:flex-end}.chat-turn-reply{align-items:flex-start}
+.chat-turn .chat-bubble{align-self:auto}
+.chat-thinking{display:flex;align-items:center;min-height:42px}
+.chat-dots{display:inline-flex;gap:5px}.chat-dots i{width:7px;height:7px;border-radius:50%;background:var(--color-muted);animation:chat-dot 1.2s infinite ease-in-out}
+.chat-dots i:nth-child(2){animation-delay:.15s}.chat-dots i:nth-child(3){animation-delay:.3s}
+@keyframes chat-dot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+/* Prepared movements: nothing is saved until the user taps Apuntar or Mandar a revisar. */
+.chat-drafts{width:min(100%,420px);background:var(--color-surface);border:1px solid var(--color-border);border-radius:18px;padding:12px 14px;box-shadow:0 1px 2px var(--color-shadow)}
+.chat-drafts header{display:flex;align-items:center;gap:6px;font-size:var(--text-label);font-weight:600;color:var(--color-ink-2);margin-bottom:4px}
+.chat-drafts.is-done header{color:var(--color-positive)}
+.chat-drafts ul{list-style:none;margin:0;padding:0}
+.chat-drafts li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--color-border)}
+.chat-drafts li:first-child{border-top:0}
+.chat-draft-icon{flex:0 0 34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--color-surface-2);color:var(--color-ink-2)}
+.chat-draft-icon.income{background:var(--color-primary-soft);color:var(--color-positive)}
+.chat-draft-text{flex:1;min-width:0;display:flex;flex-direction:column}
+.chat-draft-text strong{font-size:var(--text-body);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-draft-text small{font-size:var(--text-caption);color:var(--color-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-drafts li b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chat-drafts li b.positive{color:var(--color-positive)}
+.chat-draft-remove{flex:0 0 32px;height:32px;margin-right:-6px;border-radius:50%;display:grid;place-items:center;border:0;background:transparent;color:var(--color-muted)}
+.chat-draft-actions{display:flex;gap:8px;margin-top:10px}
+.chat-draft-actions button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--color-border-control);background:var(--color-surface);color:var(--color-ink);font-weight:600}
+.chat-draft-actions .chat-draft-primary{border-color:var(--color-primary);background:var(--color-primary);color:var(--color-on-primary)}
+.chat-drafts-gone{margin:0;font-size:var(--text-caption);color:var(--color-muted)}
+/* While typing: the tab bar steps aside and the chat fits above the keyboard (--chat-vh comes from visualViewport). */
+.app-shell:has(.chat-page.typing){height:calc(var(--chat-vh,100dvh) / var(--zoom));padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+body:has(.chat-page.typing) .bottom-nav{display:none}
+@media (max-width:760px){.app-shell:has(.chat-page.typing){padding-bottom:8px}}
+@media (prefers-reduced-motion:reduce){.chat-dots i{animation:none}}

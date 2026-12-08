@@ -3,7 +3,7 @@
 // user's data, lets the model call read-only tools over it and returns the final answer.
 import { json, ApiError, fail, supabase, sendError, userFor } from './_supabase.mjs';
 import { complete, aiConfig } from './_ai.mjs';
-import { tools, runTool, context } from './_finance.mjs';
+import { tools, runTool, context, prepararMovimientos } from './_finance.mjs';
 
 export const DAILY_LIMIT = 30;
 const MAX_ROUNDS = 6;
@@ -15,6 +15,7 @@ export const SYSTEM = [
   'Escribe los importes en euros con formato español (1.234,56 €). Usa como mucho una lista corta cuando ayude.',
   'Los movimientos "pendientes de revisar" aún no cuentan en los saldos de las cuentas.',
   'Puedes dar consejos generales de ahorro basados en sus datos, pero no recomiendes productos financieros concretos ni inversiones.',
+  'Si te piden apuntar, anotar o registrar gastos, ingresos o transferencias (uno o varios), usa preparar_movimientos con todos a la vez. Deduce la categoría del concepto. No digas que ya están guardados: el usuario los confirma en la tarjeta. Si falta el importe o la cuenta es ambigua, pregúntalo.',
   'Si te preguntan algo que no tiene que ver con sus finanzas personales, dilo en una frase y vuelve al tema.',
 ].join('\n');
 
@@ -45,7 +46,8 @@ async function bump(userId, day) {
 // meanwhile, nothing is returned (the user loses one question rather than going over the limit).
 const refund = (userId, day, used) => supabase(`rest/v1/chat_usage?user_id=eq.${encodeURIComponent(userId)}&day=eq.${day}&count=eq.${used}`, { method: 'PATCH', body: JSON.stringify({ count: used - 1 }) });
 
-export async function answer(history, data, today) {
+// drafts: optional array that collects the movements the model prepared (see preparar_movimientos).
+export async function answer(history, data, today, drafts = []) {
   const messages = [{ role: 'system', content: `${SYSTEM}\n\n${context(data, today)}` }, ...history];
   let model;
   for (let round = 0; round < MAX_ROUNDS; round++) {
@@ -55,7 +57,17 @@ export async function answer(history, data, today) {
     const calls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
     if (!calls.length) return typeof message.content === 'string' && message.content.trim() ? message.content.trim() : 'No he sabido responder a eso. ¿Puedes preguntarlo de otra forma?';
     messages.push(message);
-    for (const call of calls) messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(runTool(call.function?.name, call.function?.arguments, data, today)) });
+    for (const call of calls) {
+      let out;
+      if (call.function?.name === 'preparar_movimientos') {
+        let args = {};
+        try { const raw = call.function.arguments; args = typeof raw === 'string' && raw.trim() ? JSON.parse(raw) : (raw ?? {}); } catch { args = {}; }
+        const prepared = prepararMovimientos(data, args, today);
+        drafts.splice(0, drafts.length, ...prepared.drafts.slice(0, 10));
+        out = prepared.result;
+      } else out = runTool(call.function?.name, call.function?.arguments, data, today);
+      messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(out) });
+    }
   }
   return 'La pregunta necesita demasiados pasos. Prueba a hacerla más concreta.';
 }
@@ -69,11 +81,12 @@ export default async function handler(req, res) {
     aiConfig(); // without an AI key, fail before counting the question
     const used = await bump(userId, today);
     let reply;
+    const drafts = [];
     try {
       const rows = await supabase(`rest/v1/user_data?user_id=eq.${encodeURIComponent(userId)}&select=data`);
       const data = rows?.[0]?.data ?? { transactions: [], assets: [], categories: [], accounts: [] };
-      reply = await answer(history, data, today);
+      reply = await answer(history, data, today, drafts);
     } catch (error) { await refund(userId, today, used).catch(() => {}); throw error; }
-    return json(res, 200, { reply, remaining: Math.max(DAILY_LIMIT - used, 0) });
+    return json(res, 200, { reply, remaining: Math.max(DAILY_LIMIT - used, 0), ...(drafts.length ? { drafts } : {}) });
   } catch (error) { return sendError(res, error); }
 }
