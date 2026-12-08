@@ -185,6 +185,7 @@ describe('personal finance workflow',()=>{
   fireEvent.click(screen.getByRole('button',{name:'Ajustes'}));
   fireEvent.click(screen.getByRole('button',{name:/Apuntar pagos solos/}));
   expect(screen.getByText('Paso 1 de 3')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'N26'}));
   fireEvent.click(screen.getByRole('button',{name:'Siguiente'}));
   const writeText=vi.fn(async()=>{});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText}});
   fireEvent.click(screen.getByRole('button',{name:'Conectar'}));
@@ -199,6 +200,7 @@ describe('personal finance workflow',()=>{
   render(<App cloud={cloud}/>);
   fireEvent.click(screen.getByRole('button',{name:'Ajustes'}));
   fireEvent.click(screen.getByRole('button',{name:/Apuntar pagos solos/}));
+  fireEvent.click(screen.getByRole('button',{name:'N26'}));
   fireEvent.click(screen.getByRole('button',{name:'Siguiente'}));
    expect(await screen.findByText(/El atajo aún no está publicado/)).toBeTruthy();
  });
