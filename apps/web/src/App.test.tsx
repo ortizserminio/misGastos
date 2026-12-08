@@ -51,7 +51,7 @@ describe('personal finance workflow',()=>{
   localStorage.setItem('misgastos.local.v1',JSON.stringify({...emptyData(),accounts:['Cuenta N26'],assets:[account]}));
   render(<App/>);
   fireEvent.click(within(screen.getByRole('navigation')).getByRole('button',{name:'Patrimonio'}));
-  fireEvent.click(screen.getByRole('button',{name:'Editar Cuenta N26'}));
+  fireEvent.click(screen.getByRole('button',{name:'Actualizar saldo'}));
   const date=screen.getByLabelText('Contar movimientos desde') as HTMLInputElement;
   expect(date.closest('.compact-date-field')).toBeTruthy();
   fireEvent.change(date,{target:{value:'2026-02-01'}});
@@ -66,7 +66,7 @@ describe('personal finance workflow',()=>{
   localStorage.setItem('misgastos.local.v1',JSON.stringify({...emptyData(),accounts:['Trade Republic'],assets:[tr,fund],transactions:[buy]}));
   render(<App/>);
   fireEvent.click(screen.getByRole('button',{name:/Patrimonio/}));
-  fireEvent.click(screen.getByRole('button',{name:'Editar Fondo indexado'}));
+  fireEvent.click(screen.getByRole('button',{name:'Ver Fondo indexado'}));fireEvent.click(screen.getByRole('button',{name:'Actualizar saldo'}));
   fireEvent.click(screen.getByRole('button',{name:'Cuenta'}));
   fireEvent.click(screen.getByRole('button',{name:'Guardar activo'}));
   const saved=JSON.parse(localStorage.getItem('misgastos.local.v1')!);
@@ -93,7 +93,7 @@ describe('personal finance workflow',()=>{
   expect(accountBalance(saved.assets[0],saved.transactions)).toBe(90000);
   expect(accountBalance(saved.assets[1],saved.transactions)).toBe(10000);
   fireEvent.click(screen.getByRole('button',{name:/Patrimonio/}));
-  fireEvent.click(screen.getByRole('button',{name:'Editar Fondo indexado'}));
+  fireEvent.click(screen.getByRole('button',{name:'Ver Fondo indexado'}));fireEvent.click(screen.getByRole('button',{name:'Actualizar saldo'}));
   fireEvent.click(screen.getByRole('button',{name:/Eliminar activo/}));
   const removed=JSON.parse(localStorage.getItem('misgastos.local.v1')!);
   expect(removed.transactions).toHaveLength(1);
@@ -129,7 +129,7 @@ describe('personal finance workflow',()=>{
   expect(accountBalance(saved.assets[1],saved.transactions)).toBe(10000);
   expect(summary(saved.transactions,today().slice(0,7)).expense).toBe(0);
   fireEvent.click(screen.getByRole('button',{name:/Patrimonio/}));
-  fireEvent.click(screen.getByRole('button',{name:'Editar Fondo indexado'}));
+  fireEvent.click(screen.getByRole('button',{name:'Ver Fondo indexado'}));fireEvent.click(screen.getByRole('button',{name:'Actualizar saldo'}));
   fireEvent.change(screen.getByLabelText('Valor actual (€)'),{target:{value:'120'}});
   fireEvent.click(screen.getByRole('button',{name:'Guardar activo'}));
   const updated=JSON.parse(localStorage.getItem('misgastos.local.v1')!);
@@ -147,7 +147,7 @@ describe('personal finance workflow',()=>{
   expect(accountBalance(twice.assets[0],twice.transactions)).toBe(85000);
   expect(accountBalance(twice.assets[1],twice.transactions)).toBe(17000);
   fireEvent.click(screen.getByRole('button',{name:/Patrimonio/}));
-  fireEvent.click(screen.getByRole('button',{name:'Editar Fondo indexado'}));
+  fireEvent.click(screen.getByRole('button',{name:'Ver Fondo indexado'}));fireEvent.click(screen.getByRole('button',{name:'Actualizar saldo'}));
   fireEvent.click(screen.getByRole('button',{name:/Eliminar activo/}));
   const removed=JSON.parse(localStorage.getItem('misgastos.local.v1')!);
   expect(removed.assets).toHaveLength(1);
@@ -267,14 +267,14 @@ describe('personal finance workflow',()=>{
   const acc=(name:string,value:number,color:string)=>({id:name,type:'Cuenta' as const,bank:name,name,color,notes:'',valuations:[],openingBalance:{date:'2026-01-01',valueCents:value}});
   localStorage.setItem('misgastos.local.v1',JSON.stringify({...emptyData(),accounts:['Efectivo','Trade Republic','BBVA'],assets:[acc('Trade Republic',100000,'#252525'),acc('BBVA',20000,'#123D82')]}));
   render(<App/>);fireEvent.click(screen.getByRole('button',{name:/Patrimonio/}));
-  fireEvent.click(screen.getByRole('button',{name:/Transferir entre cuentas/}));
+  fireEvent.click(screen.getByRole('button',{name:'Transferir'}));
   fireEvent.change(screen.getByLabelText('Importe a traspasar'),{target:{value:'20'}});
   fireEvent.click(within(screen.getByRole('group',{name:'Cuenta de origen'})).getByRole('button',{name:'Seleccionar cuenta Trade Republic'}));
   fireEvent.click(within(screen.getByRole('group',{name:'Cuenta de destino'})).getByRole('button',{name:'Seleccionar cuenta BBVA'}));
   fireEvent.click(screen.getByRole('button',{name:'Guardar transferencia'}));
   const saved=JSON.parse(localStorage.getItem('misgastos.local.v1')!);
   expect(saved.transactions[0]).toMatchObject({type:'transfer',amountCents:2000,bank:'Trade Republic',toAccount:'BBVA'});
-  fireEvent.click(screen.getByRole('button',{name:'Mostrar importes'}));expect(screen.getByText(/980,00/)).toBeTruthy();expect(screen.getByText(/220,00/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Mostrar importes'}));expect(screen.getAllByText(/980,00/).length).toBeGreaterThan(0);expect(screen.getAllByText(/220,00/).length).toBeGreaterThan(0);
   fireEvent.click(within(screen.getByRole('navigation')).getByRole('button',{name:'Inicio'}));
   expect(screen.getAllByText(/0,00 €/).length).toBeGreaterThan(0);
  });

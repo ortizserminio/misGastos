@@ -35,3 +35,17 @@ export async function supabase(path, options = {}) {
 export function sendError(res, error) {
   return json(res, error instanceof ApiError ? error.status : 500, { error: error.error ?? 'internal_error', message: error.message ?? 'Error interno.' });
 }
+
+export async function userFor(req) {
+  const header = (req.headers.authorization ?? '').trim();
+  const token = /^bearer\s+/i.test(header) ? header.replace(/^bearer\s+/i, '').trim() : '';
+  if (token.length < 20 || token.length > 4000) throw new ApiError(401, 'unauthorized', 'Inicia sesión para usar el chat.');
+  try {
+    const user = await supabase('auth/v1/user', { headers: { Authorization: `Bearer ${token}` } });
+    if (!user?.id) throw new ApiError(401, 'unauthorized', 'Inicia sesión para usar el chat.');
+    return user.id;
+  } catch (e) {
+    if (e instanceof ApiError && (e.upstream === 401 || e.upstream === 403)) throw new ApiError(401, 'unauthorized', 'Tu sesión ha caducado. Vuelve a entrar.');
+    throw e;
+  }
+}
