@@ -106,7 +106,10 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && path.endsWith('/shortcut')) {
       let body = req.body;
       if (typeof body === 'string') { try { body = JSON.parse(body); } catch { fail('El cuerpo debe ser JSON.'); } }
-      const notification = body?.origen === 'notificacion' || ((body?.texto !== undefined || body?.titulo !== undefined) && body?.importe === undefined);
+      const blank = v => v === undefined || v === null || String(v).trim() === '';
+      const hasNotificationText = !blank(body?.titulo) || !blank(body?.subtitulo) || !blank(body?.texto);
+      const notification = body?.origen === 'notificacion' || (blank(body?.importe) && hasNotificationText);
+      if (blank(body?.importe) && !hasNotificationText && !notification) return json(res, 200, { ok: true, ignored: true, message: 'No ha llegado ningún pago: no se ha apuntado nada.', aviso: '' });
       const parsed = notification ? parseNotification(body) : null;
       if (notification && !parsed) return json(res, 200, { ok: true, ignored: true, message: 'Notificación sin movimiento: no se ha apuntado nada.', aviso: '' });
       const value = notification ? { ...parsed, card: null, date: isoDate(), eventId: optional(body.idEvento, 128) ?? `auto-${createHash('sha256').update(`${body.app ?? ''}|${body.titulo ?? ''}|${body.subtitulo ?? ''}|${body.texto ?? ''}|${new Date().toISOString().slice(0, 16)}`).digest('hex').slice(0, 32)}` } : { ...input(body), kind: 'expense' };

@@ -12,6 +12,39 @@ test('accepts a personal token without Bearer', async () => {
   try{await handler({method:'GET',url:'/api/shortcut/health',headers:{authorization:token}},res);assert.equal(res.code,200);assert.equal(res.body.ok,true);}finally{globalThis.fetch=oldFetch;if(oldUrl===undefined)delete process.env.SUPABASE_URL;else process.env.SUPABASE_URL=oldUrl;if(oldKey===undefined)delete process.env.SUPABASE_SERVICE_ROLE_KEY;else process.env.SUPABASE_SERVICE_ROLE_KEY=oldKey;}
 });
 
+test('one shortcut routes Wallet, bank notifications and empty payloads', async () => {
+  const oldFetch=globalThis.fetch,oldUrl=process.env.SUPABASE_URL,oldKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.SUPABASE_URL='https://example.test';process.env.SUPABASE_SERVICE_ROLE_KEY='test-key';
+  const inserted=[];
+  globalThis.fetch=async (url,options={})=>{
+    const path=String(url);
+    let rows=[];
+    if(path.includes('shortcut_tokens?')) rows=[{user_id:'user-1'}];
+    else if(options.method==='POST'&&path.endsWith('/shortcut_events')) {
+      const row=JSON.parse(options.body);inserted.push(row);rows=[row];
+    }
+    return {ok:true,status:200,text:async()=>JSON.stringify(rows)};
+  };
+  const send=async body=>{
+    const res={status(code){this.code=code;return this;},setHeader(){return this;},json(value){this.body=value;return this;}};
+    await handler({method:'POST',url:'/api/shortcut',headers:{authorization:'Bearer personal-token-123456789012345'},body},res);
+    return res;
+  };
+  try {
+    const wallet=await send({importe:'12,50 €',comercio:'Mercadona',tarjeta:'N26 Visa',banco:' ',app:' ',titulo:' ',subtitulo:' ',texto:' '});
+    assert.equal(wallet.code,201);assert.equal(inserted[0].origin,'wallet');assert.equal(inserted[0].merchant,'Mercadona');assert.equal(inserted[0].bank,'N26 Visa');
+    const notification=await send({importe:' ',comercio:'',tarjeta:'',banco:'',app:'BBVA',titulo:'Pago con tarjeta',subtitulo:'',texto:'Has pagado 12,50 € en MERCADONA'});
+    assert.equal(notification.code,201);assert.equal(inserted[1].origin,'notificacion');assert.equal(inserted[1].bank,'BBVA');assert.equal(inserted[1].merchant,'MERCADONA');
+    assert.deepEqual(parseNotification({app:'BBVA',titulo:'Pago con tarjeta',subtitulo:'',texto:'Has pagado 12,50 € en MERCADONA'}),{kind:'expense',amountCents:1250,merchant:'MERCADONA',bank:'BBVA'});
+    const empty=await send({importe:' ',comercio:' ',tarjeta:' ',banco:' ',app:' ',titulo:' ',subtitulo:' ',texto:' '});
+    assert.equal(empty.code,200);assert.equal(empty.body.ignored,true);assert.equal(inserted.length,2);
+    const oldWallet=await send({importe:'3,20 €',comercio:'Tienda antigua'});
+    assert.equal(oldWallet.code,201);assert.equal(inserted[2].origin,'wallet');
+    const oldNotification=await send({origen:'notificacion',app:'BBVA',titulo:'Pago con tarjeta',texto:'Has pagado 4,50 € en FARMACIA'});
+    assert.equal(oldNotification.code,201);assert.equal(inserted[3].origin,'notificacion');
+  } finally {globalThis.fetch=oldFetch;if(oldUrl===undefined)delete process.env.SUPABASE_URL;else process.env.SUPABASE_URL=oldUrl;if(oldKey===undefined)delete process.env.SUPABASE_SERVICE_ROLE_KEY;else process.env.SUPABASE_SERVICE_ROLE_KEY=oldKey;}
+});
+
 test('recognizes the bank in notification text when app is missing',()=>{
  assert.equal(parseNotification({app:'',titulo:'Compra',subtitulo:'',texto:'Has pagado 12,00 € en TIENDA con tu tarjeta BBVA'})?.bank,'BBVA');
  assert.equal(parseNotification({app:'',titulo:'Compra',subtitulo:'',texto:'Has pagado 12,00 € en TIENDA'})?.bank,'Banco');
