@@ -1,10 +1,10 @@
-// Read-only finance tools for the AI chat. They run on the server over the user's own data
-// (user_data.data) and return only what the model asked for. No IBAN, notes or profile data
+// Finance tools for the AI chat. The read-only ones run on the server over the user's own data
+// (user_data.data); preparar_movimientos only drafts movements, which the client confirms. No IBAN, notes or profile data
 // ever leave this file.
 const euros = cents => Math.round(cents) / 100;
 const MAX_ROWS = 40;
 const isMonth = v => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
-const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v + 'T12:00:00Z').toISOString().slice(0, 10) === v;
 const clean = (v, max = 80) => typeof v === 'string' ? v.trim().slice(0, max) : '';
 const norm = v => clean(v, 200).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ');
 export function shiftMonth(month, delta) { const [y, m] = month.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + delta, 1)); return d.toISOString().slice(0, 7); }
@@ -67,6 +67,7 @@ export const tools = [
   { type: 'function', function: { name: 'buscar_movimientos', description: 'Busca movimientos concretos con filtros. Devuelve el total, el número encontrado y como mucho 40 filas.', parameters: { type: 'object', properties: { ...period, tipo: { type: 'string', enum: ['gasto', 'ingreso', 'transferencia'] }, texto: { type: 'string', description: 'Parte del nombre del comercio o del origen, sin distinguir mayúsculas ni tildes.' }, categoria: { type: 'string', description: 'Nombre exacto de una categoría.' }, cuenta: { type: 'string', description: 'Nombre exacto de una cuenta.' }, importe_min: { type: 'number' }, importe_max: { type: 'number' }, orden: { type: 'string', enum: ['fecha', 'importe'] }, limite: { type: 'integer', minimum: 1, maximum: 40 } } } } },
   { type: 'function', function: { name: 'comparar_meses', description: 'Compara gastos, ingresos, ahorro y principales categorías de varios meses.', parameters: { type: 'object', properties: { meses: { type: 'array', items: { type: 'string', description: 'YYYY-MM' }, maxItems: 12 } } } } },
   { type: 'function', function: { name: 'saldos_cuentas', description: 'Saldo actual de cada cuenta de Patrimonio y el total.', parameters: { type: 'object', properties: {} } } },
+  { type: 'function', function: { name: 'preparar_movimientos', description: 'Prepara uno o varios movimientos que el usuario pide apuntar. NO los guarda: el usuario los confirma en una tarjeta. Usa los nombres exactos de cuentas y categorías del contexto.', parameters: { type: 'object', required: ['movimientos'], properties: { movimientos: { type: 'array', minItems: 1, maxItems: 10, items: { type: 'object', required: ['tipo', 'importe', 'concepto', 'cuenta'], properties: { tipo: { type: 'string', enum: ['gasto', 'ingreso', 'transferencia'] }, importe: { type: 'number', description: 'En euros, positivo' }, concepto: { type: 'string', description: 'Comercio o concepto' }, cuenta: { type: 'string', description: 'Cuenta de la que sale el dinero (o en la que entra si es ingreso)' }, cuenta_destino: { type: 'string', description: 'Solo en transferencias' }, categoria: { type: 'string' }, fecha: { type: 'string', description: 'YYYY-MM-DD; por defecto hoy' } } } } } } } },
 ];
 const handlers = { resumen_periodo: resumenPeriodo, buscar_movimientos: buscarMovimientos, comparar_meses: compararMeses, saldos_cuentas: saldosCuentas };
 export function runTool(name, rawArgs, data, today) {
@@ -83,4 +84,42 @@ export function context(data, today) {
   const accounts = [...new Set([...(Array.isArray(data?.assets) ? data.assets.map(a => clean(a?.name, 60)) : []), ...(Array.isArray(data?.accounts) ? data.accounts.map(a => clean(a, 60)) : [])])].filter(Boolean);
   const summary = { mes_actual: resumenPeriodo(data, {}, today), mes_anterior: resumenPeriodo(data, { desde: shiftMonth(today.slice(0, 7), -1) }, today) };
   return `Hoy es ${today}. Categorías: ${cats.join(', ') || 'ninguna'}. Cuentas: ${accounts.join(', ') || 'ninguna'}.\nResumen ya calculado (importes en euros): ${JSON.stringify(summary)}`;
+}
+
+// --- Movements the user asks to record from the chat. Nothing is written here: the client shows the
+// drafts as cards and the user records them or sends them to Revisar.
+const accountNames = data => [...new Set([...(Array.isArray(data?.assets) ? data.assets.filter(a => a?.type !== 'Inversión').map(a => clean(a?.name, 60)) : []), ...(Array.isArray(data?.accounts) ? data.accounts.map(a => clean(a, 60)) : [])])].filter(Boolean);
+function distance(a, b) { const d = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let prev = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const tmp = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = tmp; } } return d[b.length]; }
+// Exact (ignoring case and accents), then a unique partial match, then a unique close typo ("bbvq" → BBVA).
+export function matchName(raw, names) {
+  const q = norm(raw); if (!q) return null;
+  const exact = names.find(n => norm(n) === q); if (exact) return exact;
+  const partial = names.filter(n => norm(n).includes(q) || q.includes(norm(n)));
+  if (partial.length === 1) return partial[0];
+  if (partial.length > 1) return null;
+  const scored = names.map(n => [n, distance(q, norm(n))]).filter(([n, dist]) => dist <= Math.max(1, Math.floor(norm(n).length / 4))).sort((a, b) => a[1] - b[1]);
+  return scored.length && (scored.length === 1 || scored[0][1] < scored[1][1]) ? scored[0][0] : null;
+}
+const TYPES = { gasto: 'expense', ingreso: 'income', transferencia: 'transfer' };
+export function prepararMovimientos(data, args, today) {
+  const list = Array.isArray(args?.movimientos) ? args.movimientos.slice(0, 10) : [];
+  const accounts = accountNames(data), cats = (Array.isArray(data?.categories) ? data.categories.map(c => clean(c?.name, 40)) : []).filter(Boolean);
+  const oldest = new Date(Date.parse(today + 'T12:00:00Z') - 366 * 864e5).toISOString().slice(0, 10);
+  const drafts = [], errores = [];
+  list.forEach((m, i) => {
+    const n = i + 1, type = TYPES[m?.tipo], amount = typeof m?.importe === 'number' ? m.importe : Number(String(m?.importe ?? '').replace(',', '.'));
+    const amountCents = Math.round(amount * 100), merchant = clean(m?.concepto, 120);
+    if (!type) return errores.push(`${n}: tipo no válido`);
+    if (!Number.isFinite(amount) || !Number.isSafeInteger(amount * 100) || amountCents <= 0 || amountCents > 99999999) return errores.push(`${n}: falta un importe válido`);
+    if (!merchant) return errores.push(`${n}: falta el concepto`);
+    const bank = matchName(m?.cuenta, accounts);
+    if (!bank) return errores.push(`${n}: no reconozco la cuenta «${clean(m?.cuenta, 40)}». Cuentas: ${accounts.join(', ') || 'ninguna'}`);
+    let toAccount;
+    if (type === 'transfer') { toAccount = matchName(m?.cuenta_destino, accounts); if (!toAccount || toAccount === bank) return errores.push(`${n}: falta una cuenta de destino distinta`); }
+    const category = type === 'transfer' ? 'Transferencia' : type === 'income' ? matchName(m?.categoria, ['Nómina', 'Venta', 'Otros']) ?? 'Otros' : matchName(m?.categoria, cats) ?? (cats.includes('Otros') ? 'Otros' : cats[0] ?? 'Otros');
+    if (m?.fecha && !isDate(m.fecha)) return errores.push(`${n}: fecha no válida`);
+    const date = isDate(m?.fecha) && m.fecha <= today && m.fecha >= oldest ? m.fecha : today;
+    drafts.push({ type, amountCents, merchant, bank, ...(toAccount ? { toAccount } : {}), category, date });
+  });
+  return { drafts, result: { preparados: drafts.map(d => ({ tipo: Object.keys(TYPES).find(k => TYPES[k] === d.type), importe: euros(d.amountCents), concepto: d.merchant, cuenta: d.bank, ...(d.toAccount ? { cuenta_destino: d.toAccount } : {}), categoria: d.category, fecha: d.date })), errores, aviso: 'Aún NO están guardados. El usuario verá una tarjeta para apuntarlos o mandarlos a Revisar. Resume en una frase lo preparado (sin repetir cada dato) y pregunta solo lo que haya fallado.' } };
 }

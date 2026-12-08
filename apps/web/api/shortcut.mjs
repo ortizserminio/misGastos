@@ -125,7 +125,8 @@ export default async function handler(req, res) {
       const bank = value.bank ?? value.card ?? 'Apple Pay';
       const rows = await supabase('rest/v1/shortcut_events', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ event_id: value.eventId, user_id: userId, amount_cents: value.amountCents, merchant: value.merchant, bank, card: value.card, kind: value.kind, origin: notification ? 'notificacion' : 'wallet', occurred_at: `${value.date}T12:00:00Z` }) });
       const notice = aviso(value.kind, value.amountCents, value.merchant);
-      const push = await sendPush(userId, { title: 'misGastos', body: notice, url: '/?ver=revisar', tag: value.eventId });
+      // iOS already shows the app name above every notification, so the title carries the payment itself.
+      const push = await sendPush(userId, { title: notice.replace(/ · por revisar$/, ''), body: 'Por revisar · toca para confirmarlo', url: '/?ver=revisar', tag: value.eventId });
       return json(res, 201, { ok: true, message: `${value.kind === 'income' ? 'Ingreso' : 'Gasto'} de ${(value.amountCents / 100).toFixed(2).replace('.', ',')} € ${value.kind === 'income' ? 'de' : 'en'} ${value.merchant} registrado.`, aviso: notice, transaction: transaction(rows[0]), duplicate: false, push: push.sent });
     }
     throw new ApiError(404, 'not_found', 'Ruta no disponible.');

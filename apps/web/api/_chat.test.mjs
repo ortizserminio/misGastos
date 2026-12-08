@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import chat, { conversation, answer, DAILY_LIMIT } from './chat.mjs';
-import { resumenPeriodo, buscarMovimientos, compararMeses, saldosCuentas, runTool, context, range } from './_finance.mjs';
+import { resumenPeriodo, buscarMovimientos, compararMeses, saldosCuentas, runTool, context, range, prepararMovimientos, matchName } from './_finance.mjs';
 
 process.env.SUPABASE_URL = 'https://demo.supabase.invalid';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-key-demo';
@@ -186,4 +186,61 @@ test('answer stops after too many tool rounds', async () => {
   const loop = { role: 'assistant', content: null, tool_calls: [{ id: 'x', type: 'function', function: { name: 'saldos_cuentas', arguments: '{}' } }] };
   mockFetch({ aiReplies: Array.from({ length: 6 }, () => structuredClone(loop)) });
   assert.match(await answer([{ role: 'user', content: 'hola' }], data, today), /demasiados pasos/);
+});
+
+test('preparar_movimientos turns a request into drafts, fixing typos and never inventing accounts', () => {
+  const d = { ...data, assets: [...data.assets, { id: 'b', type: 'Cuenta', name: 'BBVA' }, { id: 'i', type: 'Inversión', name: 'Fondo' }], categories: [...data.categories, { name: 'Compras' }, { name: 'Otros' }] };
+  const { drafts, result } = prepararMovimientos(d, { movimientos: [
+    { tipo: 'gasto', importe: 250, concepto: 'Reloj compra', cuenta: 'bbvq', categoria: 'compras' },
+    { tipo: 'ingreso', importe: '20,5', concepto: 'Bizum Ana', cuenta: 'n26', fecha: '2026-11-14' },
+    { tipo: 'transferencia', importe: 100, concepto: 'Ahorro', cuenta: 'N26', cuenta_destino: 'BBVA', fecha: '2027-01-01' },
+    { tipo: 'gasto', importe: 5, concepto: 'Café', cuenta: 'Revolut' },
+    { tipo: 'gasto', importe: 0, concepto: 'Nada', cuenta: 'N26' },
+    { tipo: 'gasto', importe: 9, concepto: 'Fondo', cuenta: 'Fondo' },
+  ] }, today);
+  assert.deepEqual(drafts, [
+    { type: 'expense', amountCents: 25000, merchant: 'Reloj compra', bank: 'BBVA', category: 'Compras', date: today },
+    { type: 'income', amountCents: 2050, merchant: 'Bizum Ana', bank: 'N26', category: 'Otros', date: '2026-11-14' },
+    { type: 'transfer', amountCents: 10000, merchant: 'Ahorro', bank: 'N26', toAccount: 'BBVA', category: 'Transferencia', date: today }, // a future date falls back to today
+  ]);
+  assert.equal(result.errores.length, 3); assert.match(result.errores[0], /Revolut/); assert.match(result.aviso, /NO están guardados/);
+  assert.equal(matchName('bbv', ['BBVA', 'N26']), 'BBVA'); assert.equal(matchName('xyz', ['BBVA', 'N26']), null);
+});
+
+test('the chat answer returns the drafts the model prepared', async () => {
+  process.env.AI_API_KEY = 'ai-key'; process.env.AI_BASE_URL = AI;
+  const toolCall = { role: 'assistant', content: null, tool_calls: [{ id: 'c1', type: 'function', function: { name: 'preparar_movimientos', arguments: JSON.stringify({ movimientos: [{ tipo: 'gasto', importe: 12, concepto: 'Comida', cuenta: 'N26', categoria: 'Restauración' }] }) } }] };
+  mockFetch({ count: 2, aiReplies: [toolCall, { role: 'assistant', content: 'Te he preparado la comida de 12 €.' }] }); const res = response();
+  await chat(request({ messages: [{ role: 'user', content: 'Apunta 12 € de comida en N26' }] }), res);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.drafts, [{ type: 'expense', amountCents: 1200, merchant: 'Comida', bank: 'N26', category: 'Restauración', date: res.body.drafts[0].date }]);
+  mockFetch({ count: 3, aiReplies: [{ role: 'assistant', content: 'Hola.' }] }); const plainRes = response();
+  await chat(request({ messages: [{ role: 'user', content: 'hola' }] }), plainRes);
+  assert.equal(plainRes.body.drafts, undefined);
+});
+
+test('preparation rejects fractional cents and impossible dates', () => {
+  const { drafts, result } = prepararMovimientos(data, { movimientos: [
+    { tipo: 'gasto', importe: 1.234, concepto: 'A', cuenta: 'N26' },
+    { tipo: 'gasto', importe: 1, concepto: 'B', cuenta: 'N26', fecha: '2026-02-30' },
+  ] }, today);
+  assert.equal(drafts.length, 0); assert.equal(result.errores.length, 2);
+});
+
+test('ambiguous partial account names are not guessed by typo distance', () => {
+  assert.equal(matchName('Banco', ['Banco A', 'Banco XYZ']), null);
+});
+
+test('income category defaults to an income category instead of the first expense category', () => {
+  const { drafts } = prepararMovimientos(data, { movimientos: [{ tipo: 'ingreso', importe: 50, concepto: 'Bizum', cuenta: 'N26' }] }, today);
+  assert.equal(drafts[0].category, 'Otros');
+});
+
+test('multiple preparation calls keep distinct drafts without repeating the same call', async () => {
+  process.env.AI_API_KEY = 'ai-key'; process.env.AI_BASE_URL = AI;
+  const call = (id, concepto) => ({ id, type: 'function', function: { name: 'preparar_movimientos', arguments: JSON.stringify({ movimientos: [{ tipo: 'gasto', importe: 12, concepto, cuenta: 'N26' }] }) } });
+  mockFetch({ aiReplies: [{ role: 'assistant', content: null, tool_calls: [call('a','Cafe'), call('b','Pan'), call('c','Cafe')] }, { role: 'assistant', content: 'Listo.' }] });
+  const drafts = [];
+  await answer([{ role: 'user', content: 'Apunta cafe y pan' }], data, today, drafts);
+  assert.deepEqual(drafts.map(d => d.merchant), ['Cafe', 'Pan']);
 });
