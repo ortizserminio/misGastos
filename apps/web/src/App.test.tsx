@@ -200,7 +200,7 @@ describe('personal finance workflow',()=>{
   fireEvent.click(screen.getByRole('button',{name:'Ajustes'}));
   fireEvent.click(screen.getByRole('button',{name:/Apuntar pagos solos/}));
   fireEvent.click(screen.getByRole('button',{name:'Siguiente'}));
-  expect(await screen.findByText(/Los atajos aún no están publicados/)).toBeTruthy();
+   expect(await screen.findByText(/El atajo aún no está publicado/)).toBeTruthy();
  });
  it('shows the brand header only on the home screen and a redesigned settings page',()=>{
   render(<App/>);expect(screen.getByRole('heading',{name:'Inicio'})).toBeTruthy();
