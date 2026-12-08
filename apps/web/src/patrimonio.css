@@ -36,3 +36,4 @@
 .pat-banks,.pat-colors,.pat-type-list{scrollbar-width:none}.pat-banks::-webkit-scrollbar,.pat-colors::-webkit-scrollbar,.pat-type-list::-webkit-scrollbar{display:none}
 .pat-list-group .compact-date-field{display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-between;gap:12px;padding:6px 14px 6px 0;margin-left:14px;border-top:1px solid var(--color-border);text-align:left;font-size:var(--text-label);font-weight:500}
 .pat-list-group .compact-date-field .compact-date-control{width:auto;flex:0 0 auto}
+.pat-holding-mode{display:flex;gap:3px;padding:3px;border-radius:11px;background:var(--color-surface-2);margin-top:16px}.pat-holding-mode button{flex:1;border:0;border-radius:9px;color:var(--color-ink)}.pat-holding-mode button[aria-pressed=true]{background:var(--color-surface);box-shadow:0 1px 5px var(--color-shadow)}.pat-market-total .positive{color:var(--color-positive)}.pat-market-total .negative{color:var(--color-negative)}

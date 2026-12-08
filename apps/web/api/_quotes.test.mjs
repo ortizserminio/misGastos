@@ -33,3 +33,21 @@ test('converts USD, pence and EUR; isolates failures and caches quotes',async()=
   assert.ok(calls.filter(x=>x.url.includes('yahoo.com')).every(x=>x.options.headers['User-Agent'] && x.options.signal));
 });
 test('rejects invalid symbols',async()=>{mock();assert.equal((await call(request('/api/quotes?symbols=bad%20symbol'))).status,422);});
+test('history uses Friday for Saturday and converts with that day’s rate',async()=>{
+  mock();
+  globalThis.fetch=async url=>{
+    if(url.includes('auth/v1/user'))return new Response(JSON.stringify({id:'u1'}));
+    if(url.includes('/chart/'))return new Response(JSON.stringify({chart:{result:[{meta:{currency:'USD'},timestamp:[Date.parse('2026-12-04')/1000],indicators:{quote:[{close:[100]}]}}]}}));
+    if(url.includes('2026-12-04?from=EUR'))return new Response(JSON.stringify({rates:{USD:2}}));
+    throw Error(url);
+  };
+  const result=await call(request('/api/quotes?history=FRIDAY&date=2026-12-05'));
+  assert.equal(result.status,200);assert.equal(result.body.date,'2026-12-04');assert.equal(result.body.closeEur,50);
+});
+test('history rejects future and invalid dates, and reports missing prices',async()=>{
+  mock();assert.equal((await call(request('/api/quotes?history=AAPL&date=2099-01-01'))).status,422);
+  assert.equal((await call(request('/api/quotes?history=AAPL&date=2026-02-30'))).status,422);
+  globalThis.fetch=async url=>url.includes('auth/v1/user')?new Response(JSON.stringify({id:'u1'})):new Response(JSON.stringify({chart:{result:[{meta:{currency:'EUR'},timestamp:[],indicators:{quote:[{close:[]}]}}]}}));
+  const result=await call(request('/api/quotes?history=EMPTY&date=2026-12-05'));
+  assert.equal(result.status,404);assert.equal(result.body.error,'price_not_found');
+});

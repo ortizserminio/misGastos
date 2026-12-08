@@ -3,6 +3,7 @@ import {ApiError, json, sendError, userFor} from './_supabase.mjs';
 const validSymbol = /^[A-Z0-9.:\-^=]{1,24}$/;
 const usefulTypes = new Set(['EQUITY', 'ETF', 'MUTUALFUND', 'INDEX', 'CRYPTOCURRENCY']);
 const quoteCache = new Map();
+const historyCache = new Map();
 let rateCache = {value: null, until: 0};
 
 async function external(url) {
@@ -27,6 +28,28 @@ export default async function handler(req, res) {
     await userFor(req);
     const url = new URL(req.url, 'https://localhost');
     const search = url.searchParams.get('search');
+    const history = url.searchParams.get('history');
+    if (history !== null) {
+      const symbol = history.toUpperCase(), date = url.searchParams.get('date');
+      if (!validSymbol.test(symbol) || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date || date < '1990-01-01' || date > new Date().toISOString().slice(0, 10)) throw new ApiError(422, 'validation_error', 'Símbolo o fecha no válidos.');
+      const key = `${symbol}:${date}`, cached = historyCache.get(key);
+      if (cached?.until > Date.now()) return json(res, 200, cached.value);
+      const start = Math.floor(Date.parse(date + 'T00:00:00Z') / 1000), end = start + 86400;
+      const data = await external(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?period1=${start - 7 * 86400}&period2=${end}&interval=1d`);
+      const chart = data?.chart?.result?.[0], closes = chart?.indicators?.quote?.[0]?.close ?? [];
+      let index = -1;
+      for (let i = 0; i < (chart?.timestamp?.length ?? 0); i++) if (chart.timestamp[i] < end && Number.isFinite(closes[i]) && closes[i] > 0) index = i;
+      if (index < 0) throw new ApiError(404, 'price_not_found', 'No hay precio de ese valor para esa fecha.');
+      const close = closes[index], currency = chart.meta?.currency || '', usedDate = new Date(chart.timestamp[index] * 1000).toISOString().slice(0, 10);
+      const normalized = ['GBp', 'GBX'].includes(currency) ? 'GBP' : currency;
+      const amount = normalized === 'GBP' && currency !== 'GBP' ? close / 100 : close;
+      const rates = normalized === 'EUR' ? null : (await external(`https://api.frankfurter.app/${usedDate}?from=EUR`))?.rates;
+      const closeEur = normalized === 'EUR' ? amount : Number.isFinite(rates?.[normalized]) && rates[normalized] > 0 ? amount / rates[normalized] : null;
+      if (closeEur === null) throw new ApiError(404, 'price_not_found', 'No hay precio de ese valor para esa fecha.');
+      const value = {symbol, date: usedDate, close, currency, closeEur};
+      historyCache.set(key, {value, until: Date.now() + 12 * 3600000});
+      return json(res, 200, value);
+    }
     if (search !== null) {
       const q = search.trim();
       if (q.length < 1 || q.length > 40 || url.searchParams.has('symbols')) throw new ApiError(422, 'validation_error', 'Búsqueda no válida.');
