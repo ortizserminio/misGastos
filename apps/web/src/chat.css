@@ -66,3 +66,7 @@
 body:has(.chat-page.typing) .bottom-nav{display:none}
 @media (max-width:760px){.app-shell:has(.chat-page.typing){padding-bottom:8px}}
 @media (prefers-reduced-motion:reduce){.chat-dots i{animation:none}}
+/* The box only grows with the text: one line while short, up to 140px (then it scrolls). The send button stays at the bottom right. */
+.chat-form.open{flex-wrap:nowrap;align-items:flex-end;border-radius:24px;padding:6px 6px 6px 20px}
+.chat-form.open textarea{flex-basis:auto;min-height:44px;padding:10px 0}
+.chat-form.open .chat-send{margin-left:0}

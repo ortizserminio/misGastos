@@ -41,3 +41,13 @@
 .pat-sheet .pat-search-box input{border:0!important;box-shadow:none!important;outline:none;flex:1;min-width:0}
 .pat-sheet .pat-search-box:focus-within{box-shadow:0 0 0 2px var(--color-primary-tint)}
 .pat-sheet .pat-search-box input{background:transparent!important;padding:12px 0!important}
+/* Bank chips: fixed width, names wrap to two centred lines, selection is a ring around the logo. */
+.pat-sheet .pat-banks{gap:6px}
+.pat-sheet .pat-banks button{flex:0 0 74px;width:74px;min-width:0;padding:4px 2px;outline:0!important;align-items:center}
+.pat-sheet .pat-banks button span{transition:box-shadow .2s}
+.pat-sheet .pat-banks button[aria-pressed=true] span{box-shadow:0 0 0 2px var(--color-bg,var(--color-surface-2)),0 0 0 4px var(--color-primary)}
+.pat-sheet .pat-banks button small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;text-align:center;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
+.pat-sheet .pat-banks button[aria-pressed=true] small{color:var(--color-primary);font-weight:600}
+.pat-sheet .pat-banks button:focus-visible{outline:2px solid var(--color-primary-tint)!important;outline-offset:2px}
+/* The date row already draws its own divider and inset; the field inside it fills the row. */
+.pat-list-group .pat-date-row .compact-date-field{border-top:0;margin-left:0;padding:0;flex:1}
