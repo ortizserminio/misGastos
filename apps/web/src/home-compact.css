@@ -39,3 +39,5 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:14px;backgrou
 .home-head .month-selector{display:inline-grid;grid-template-columns:40px max-content 40px;width:auto;min-width:0;max-width:none;flex-shrink:0;padding:0 2px}.home-head .month-selector .month-label{flex:none;min-width:max-content;padding-inline:6px}
 /* Inicio termina en los movimientos: sin pie de página. */
 .app-shell:has(.home-page) .app-footer{display:none}
+/* The movements panel is a card, not a sheet glued to the screen edge: all four corners are rounded where the page ends. */
+.home-movements{border-radius:32px}
