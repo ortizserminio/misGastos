@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>misGastos · Inicio · 20 maneras de ordenarlo</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--p:#7c3aed;--ps:#6d28d9;--pl:#a78bfa;--soft:#f2ecfd;--bg:#f7f8fb;--ink:#20212b;--ink2:#595a6b;--mut:#737584;--line:#e9e8ee;--pos:#008765;--neg:#c62828;--warn:#c98a12;
+ --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+body{background:#ecebf1;color:var(--ink);font-family:var(--ui)}
+.intro{max-width:980px;margin:0 auto;padding:56px 24px 8px}
+.intro h1{font:800 38px/1.08 var(--ui);letter-spacing:-.03em}
+.intro p{color:var(--ink2);margin-top:12px;font-size:17px;max-width:720px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(392px,1fr));gap:56px 24px;max-width:1760px;margin:0 auto;padding:40px 24px 96px}
+.card{display:flex;flex-direction:column;align-items:center;gap:20px}
+.meta{width:360px}
+.meta .n{font:700 14px var(--ui);color:var(--p)}
+.meta h2{font:700 21px var(--ui);margin:2px 0 6px;letter-spacing:-.01em}
+.meta p{font-size:14px;color:var(--ink2);line-height:1.45}
+.phone{width:360px;height:760px;border-radius:48px;overflow:hidden;position:relative;background:var(--bg);box-shadow:0 0 0 10px #17151c,0 0 0 11px #3a3740,0 34px 70px #24114a33;flex:none}
+.phone::after{content:"";position:absolute;top:11px;left:50%;transform:translateX(-50%);width:112px;height:32px;background:#000;border-radius:20px;z-index:50}
+.scr{position:absolute;inset:0;overflow:hidden;font-size:15px}
+.sb{height:50px;display:flex;justify-content:space-between;align-items:center;padding:6px 30px 0 36px;font:600 15px var(--ui);position:relative;z-index:5}
+.sb i{font-style:normal;font-size:12px;letter-spacing:1px}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+/* tab bar común */
+nav.tb{position:absolute;left:12px;right:12px;bottom:16px;height:64px;border-radius:32px;background:#ffffffee;backdrop-filter:blur(14px);box-shadow:0 6px 24px #24114a1f;display:flex;justify-content:space-around;align-items:center;z-index:20}
+nav.tb span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:600;color:var(--mut)}
+nav.tb span.on{color:var(--p)}
+/* fila de movimiento común */
+.mv{display:flex;align-items:center;gap:12px;padding:10px 0}
+.mv .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--p);flex:none}
+.mv .ic svg{width:19px;height:19px}
+.mv .t{flex:1;min-width:0}.mv .t b{display:block;font-weight:600;font-size:15px}.mv .t small{color:var(--mut);font-size:12.5px}
+.mv .a{font-weight:600;font-variant-numeric:tabular-nums}
+.pad{padding:0 20px}
+.h1{font:800 32px/1.1 var(--ui);letter-spacing:-.02em}
+.lbl{font-size:13px;color:var(--mut)}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 4px}
+.sec h3{font:700 18px var(--ui)}.sec a{color:var(--p);font-size:14px;font-weight:600}
+.white{background:#fff;border-radius:20px}
+
+/* 1 Anillo */
+.d1 .ring{position:relative;width:220px;height:220px;margin:6px auto 0}
+.d1 .ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.d1 .ring strong{font:800 34px var(--ui);letter-spacing:-.02em}
+.d1 .legend{display:flex;justify-content:center;gap:18px;font-size:13px;color:var(--ink2);margin-top:6px}
+.d1 .legend b{color:var(--ink)}
+.d1 .acts{display:flex;justify-content:space-between;margin:20px 20px 0}
+.d1 .acts span{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink2);width:72px}
+.d1 .acts i{width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;color:var(--p);box-shadow:0 2px 10px #24114a14}
+.d1 .acts span:first-child i{background:var(--p);color:#fff}
+/* 2 Diario */
+.d2 .hero{margin:10px 20px 0;padding:26px 22px;background:var(--p);color:#fff;border-radius:28px}
+.d2 .hero p{font-size:15px;opacity:.85}
+.d2 .hero strong{display:block;font:800 64px/1 var(--ui);letter-spacing:-.04em;margin:8px 0 4px}
+.d2 .hero strong small{font-size:24px;font-weight:700}
+.d2 .hero .sub{font-size:14px;opacity:.85}
+.d2 .days{display:flex;gap:4px;margin-top:18px}.d2 .days i{flex:1;height:6px;border-radius:3px;background:#ffffff40}.d2 .days i.u{background:#fff}
+.d2 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 20px 0}
+.d2 .two div{background:#fff;border-radius:18px;padding:14px}.d2 .two b{display:block;font-size:20px;margin-top:2px}
+/* 3 Tarjeta morada con acciones dentro */
+.d3 .top{background:var(--p);color:#fff;padding:0 0 22px;border-radius:0 0 32px 32px;margin-top:-50px;padding-top:62px}
+.d3 .top .row{display:flex;justify-content:space-between;align-items:center;padding:0 20px}
+.d3 .av{width:34px;height:34px;border-radius:50%;background:#ffffff30;display:grid;place-items:center;font-size:13px;font-weight:700}
+.d3 .amt{padding:20px 20px 0}.d3 .amt span{opacity:.8;font-size:14px}.d3 .amt strong{display:block;font:800 44px var(--ui);letter-spacing:-.03em}
+.d3 .bar{margin:12px 20px 0;height:8px;background:#ffffff33;border-radius:4px}.d3 .bar i{display:block;width:71%;height:100%;background:#fff;border-radius:4px}
+.d3 .bl{display:flex;justify-content:space-between;font-size:13px;opacity:.9;margin:8px 20px 0}
+.d3 .acts{display:grid;grid-template-columns:repeat(4,1fr);margin:20px 12px 0}
+.d3 .acts span{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.d3 .acts i{width:48px;height:48px;border-radius:16px;background:#ffffff26;display:grid;place-items:center}
+/* 4 Semana */
+.d4 .week{display:flex;justify-content:space-between;margin:14px 16px 0}
+.d4 .week span{width:42px;padding:8px 0;border-radius:14px;text-align:center;font-size:12px;color:var(--mut)}
+.d4 .week b{display:block;font-size:17px;color:var(--ink);margin:2px 0}
+.d4 .week small{font-size:10.5px}
+.d4 .week span.on{background:var(--p);color:#fff}.d4 .week span.on b{color:#fff}
+.d4 .daytot{margin:18px 20px 0;display:flex;justify-content:space-between;align-items:flex-end}
+.d4 .daytot strong{font:800 36px var(--ui);letter-spacing:-.02em}
+.d4 .mini{margin:8px 20px 0;font-size:13px;color:var(--ink2)}
+.d4 .mini b{color:var(--ink)}
+/* 5 Categorías */
+.d5 .cat{margin:8px 0}
+.d5 .cat .l{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
+.d5 .cat .l b{font-weight:600}
+.d5 .cat .t{height:12px;border-radius:6px;background:#e9e3f7;overflow:hidden}
+.d5 .cat .t i{display:block;height:100%;border-radius:6px}
+/* 6 Pulgar */
+.d6 .add{position:absolute;left:20px;right:20px;bottom:94px;height:60px;border-radius:30px;background:var(--p);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font:700 17px var(--ui);box-shadow:0 6px 18px #24114a26;z-index:19}
+.d6 .chips{display:flex;gap:8px;margin:14px 20px 0;overflow:hidden}
+.d6 .chips span{flex:none;padding:8px 14px;border-radius:18px;background:#fff;font-size:13px;font-weight:600;color:var(--ink2);display:flex;align-items:center;gap:6px}
+/* 7 Línea de días */
+.d7 .day{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 2px;font-size:13px;color:var(--mut);font-weight:600}
+.d7 .tl{border-left:2px solid #e2d9f7;margin-left:18px;padding-left:16px}
+.d7 .tl .mv{position:relative}.d7 .tl .mv::before{content:"";position:absolute;left:-22px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--p);border:2px solid var(--bg)}
+.d7 .tl .mv .ic{display:none}
+/* 8 Widgets */
+.d8 .wg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 20px 0}
+.d8 .w{background:#fff;border-radius:22px;padding:14px;height:150px;display:flex;flex-direction:column;justify-content:space-between}
+.d8 .w.big{grid-column:span 2;height:auto}
+.d8 .w>b{font-size:24px;letter-spacing:-.02em}
+.d8 .w.pur{background:var(--p);color:#fff}
+.d8 .w.warn{background:#fff6e5}
+/* 9 Ritmo */
+.d9 .chart{margin:8px 12px 0}
+.d9 .lg{display:flex;gap:16px;font-size:12.5px;color:var(--ink2);margin:4px 20px 0}
+.d9 .lg span{display:flex;align-items:center;gap:6px}.d9 .lg i{width:14px;height:3px;border-radius:2px;background:var(--p)}.d9 .lg i.d{background:none;border-top:2px dashed #b9b4c6}
+.d9 .note{margin:12px 20px 0;background:#e7f6f1;color:#05614a;border-radius:16px;padding:12px 14px;font-size:14px}
+/* 10 Frase */
+.d10 .say{padding:18px 24px 0;font:600 27px/1.28 var(--ui);letter-spacing:-.01em}
+.d10 .say em{font-style:normal;color:var(--p)}
+.d10 .chips{display:flex;flex-wrap:wrap;gap:8px;padding:18px 24px 0}
+.d10 .chips span{padding:9px 14px;border-radius:20px;border:1.5px solid var(--line);background:#fff;font-size:14px;font-weight:600}
+.d10 .chips span.p{background:var(--p);border-color:var(--p);color:#fff}
+/* 11 Revisar */
+.d11 .stack{position:relative;height:214px;margin:12px 20px 0}
+.d11 .stack .c{position:absolute;left:0;right:0;background:#fff;border-radius:24px;box-shadow:0 8px 24px #24114a14}
+.d11 .stack .c.b2{top:20px;transform:scale(.9);opacity:.55}.d11 .stack .c.b1{top:10px;transform:scale(.95);opacity:.8}
+.d11 .stack .c.f{top:0;padding:18px}
+.d11 .f .who{display:flex;align-items:center;gap:12px}
+.d11 .f strong{font:800 30px var(--ui);display:block;margin:14px 0 2px}
+.d11 .f .bt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.d11 .f .bt span{text-align:center;padding:11px;border-radius:14px;font-weight:700;font-size:14px;background:var(--soft);color:var(--p)}
+.d11 .f .bt span.ok{background:var(--p);color:#fff}
+.d11 .count{text-align:center;font-size:13px;color:var(--mut);margin-top:10px}
+/* 12 Cuentas */
+.d12 .cards{display:flex;gap:12px;padding:12px 20px 0;overflow:hidden}
+.d12 .bc{flex:none;width:230px;height:132px;border-radius:20px;color:#fff;padding:16px;display:flex;flex-direction:column;justify-content:space-between}
+.d12 .bc small{opacity:.85}.d12 .bc b{font-size:24px;letter-spacing:-.01em}
+.d12 .spend{margin:16px 20px 0;padding:16px;display:flex;justify-content:space-between;align-items:center}
+/* 13 Título grande */
+.d13 .lt{padding:4px 20px 0}
+.d13 .lt .m{font-size:15px;font-weight:600;color:var(--p)}
+.d13 .lt h1{font:800 52px/1 var(--ui);letter-spacing:-.04em;margin-top:6px}
+.d13 .lt p{font-size:16px;color:var(--ink2);margin-top:8px}
+.d13 .seg{display:flex;margin:18px 20px 0;background:#e9e6f0;border-radius:12px;padding:3px}
+.d13 .seg span{flex:1;text-align:center;padding:7px 0;font-size:13px;font-weight:600;border-radius:9px;color:var(--ink2)}
+.d13 .seg span.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px #0000001a}
+/* 14 Termómetro */
+.d14 .wrap{display:flex;gap:18px;margin:14px 20px 0}
+.d14 .th{width:56px;height:300px;border-radius:28px;background:#e9e3f7;position:relative;overflow:hidden;flex:none}
+.d14 .th i{position:absolute;left:0;right:0;bottom:0;height:71%;background:var(--p)}
+.d14 .th b{position:absolute;left:0;right:0;top:10px;text-align:center;font-size:12px;color:var(--ps)}
+.d14 .side{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:4px 0}
+.d14 .side div span{font-size:13px;color:var(--mut)}.d14 .side div b{display:block;font-size:26px;letter-spacing:-.02em}
+/* 15 Calendario */
+.d15 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 20px 0}
+.d15 .cal span{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:600;background:#fff;color:var(--mut)}
+.d15 .cal .h{background:none;aspect-ratio:auto;font-size:11px}
+.d15 .cal .l1{background:#ede5fd;color:var(--ink)}.d15 .cal .l2{background:#c9b2fa;color:var(--ink)}.d15 .cal .l3{background:#8b5cf6;color:#fff}.d15 .cal .l4{background:#5b21b6;color:#fff}
+.d15 .cal .to{outline:2px solid var(--p);outline-offset:1px}
+/* 16 Solo texto */
+.d16{background:#fff}
+.d16 .big{padding:24px 24px 0}
+.d16 .big span{font-size:15px;color:var(--mut)}
+.d16 .big strong{display:block;font:300 60px/1 var(--ui);letter-spacing:-.04em;margin-top:6px}
+.d16 .big p{margin-top:10px;font-size:15px;color:var(--ink2)}
+.d16 .links{padding:20px 24px 0;display:flex;gap:20px;font-size:15px;font-weight:600;color:var(--p)}
+.d16 .list{padding:12px 24px 0}
+.d16 .list .r{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line);font-size:16px}
+.d16 .list .r small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
+/* 17 Escribir */
+.d17 .ask{margin:12px 20px 0;background:#fff;border-radius:22px;padding:14px 16px;border:2px solid var(--p)}
+.d17 .ask .q{font-size:17px;color:var(--ink)}
+.d17 .ask .q i{display:inline-block;width:2px;height:20px;background:var(--p);vertical-align:-4px;margin-left:1px}
+.d17 .ask .sug{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.d17 .ask .sug span{font-size:12.5px;padding:6px 10px;border-radius:12px;background:var(--soft);color:var(--ps);font-weight:600}
+.d17 .prev{margin:10px 20px 0;padding:12px 14px;display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px}
+/* 18 Comparar */
+.d18 .vs{display:grid;grid-template-columns:1fr 1fr;margin:12px 20px 0;background:#fff;border-radius:22px;overflow:hidden}
+.d18 .vs div{padding:16px}.d18 .vs div+div{border-left:1px solid var(--line)}
+.d18 .vs b{display:block;font-size:24px;letter-spacing:-.02em;margin-top:4px}
+.d18 .delta{margin:10px 20px 0;padding:12px 14px;border-radius:16px;background:#e7f6f1;color:#05614a;font-size:14px;font-weight:600}
+.d18 .cmp{margin:6px 0}.d18 .cmp .l{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px}
+.d18 .cmp .bars{display:flex;flex-direction:column;gap:3px}.d18 .cmp .bars i{height:7px;border-radius:4px;background:var(--p)}.d18 .cmp .bars i.o{background:#d6d2e0}
+/* 19 Noche */
+.d19{background:#16121f;color:#f1eef8}
+.d19 .sb{color:#fff}
+.d19 .glow{position:absolute;top:0;left:0;right:0;height:318px;background:#2a1c47;border-radius:0 0 32px 32px}
+.d19 .amt{position:relative;padding:24px 22px 0}
+.d19 .amt span{color:#bcb3d4;font-size:14px}.d19 .amt strong{display:block;font:800 48px var(--ui);letter-spacing:-.03em}
+.d19 .bar{position:relative;margin:14px 22px 0;height:6px;border-radius:3px;background:#ffffff1c}.d19 .bar i{display:block;width:71%;height:100%;border-radius:3px;background:#a78bfa}
+.d19 .bl{position:relative;display:flex;justify-content:space-between;font-size:13px;color:#bcb3d4;margin:8px 22px 0}
+.d19 .acts{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 16px 0}
+.d19 .acts span{background:#ffffff0f;border-radius:18px;padding:12px 0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#d9d2ec}
+.d19 .list{position:relative;margin:16px 16px 0;background:#ffffff0a;border-radius:22px;padding:4px 14px}
+.d19 .mv .ic{background:#ffffff14;color:#c4b5fd}.d19 .mv .t small{color:#9d94b5}
+.d19 nav.tb{background:#231d30ee;box-shadow:none}.d19 nav.tb span{color:#8e86a3}.d19 nav.tb span.on{color:#c4b5fd}
+/* 20 Pestañas */
+.d20 .tabs{display:flex;gap:22px;padding:12px 20px 0;border-bottom:1px solid var(--line)}
+.d20 .tabs span{padding-bottom:10px;font-size:15px;font-weight:600;color:var(--mut)}
+.d20 .tabs span.on{color:var(--ink);box-shadow:inset 0 -3px 0 var(--p)}
+.d20 .stat{display:grid;grid-template-columns:1fr 1fr 1fr;margin:16px 20px 0;gap:8px}
+.d20 .stat div{background:#fff;border-radius:16px;padding:12px}
+.d20 .stat b{display:block;font-size:17px;margin-top:2px;letter-spacing:-.01em}
+.d20 .stat small{font-size:12px;color:var(--mut)}
+@media (max-width:420px){.grid{grid-template-columns:1fr;padding:24px 8px 64px}.phone,.meta{width:340px}}
+</style>
+</head>
+<body>
+<header class="intro">
+<h1>Inicio · 20 maneras de ordenarlo</h1>
+<p>Todas mantienen la identidad de misGastos (el morado, la letra de iOS y la barra inferior) y los mismos datos de ejemplo. Lo que cambia es qué ves primero y cómo llegas a lo demás. Dime el número que más te guste, o mezcla dos: «el 2 con la lista del 7».</p>
+</header>
+<main class="grid" id="grid"></main>
+
+<script>
+const P={
+plus:'<path d="M12 5v14M5 12h14"/>',
+pie:'<path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+fuel:'<path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.8a2 2 0 0 0-.6-1.4L18 5"/>',
+more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',
+chev:'<path d="m9 18 6-6-6-6"/>',
+home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+chart:'<path d="M5 21v-6M12 21V9M19 21V3"/>',
+bank:'<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l9 5H3z"/>',
+msg:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+cart:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 7H6"/>',
+car:'<path d="M19 17h2v-4l-2-5H5l-2 5v4h2"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5"/>',
+cup:'<path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM6 2v2M10 2v2M14 2v2"/>',
+music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+down:'<path d="M17 7 7 17M17 17H7V7"/>',
+train:'<rect x="4" y="3" width="16" height="13" rx="2"/><path d="M4 11h16M8 19l-2 3M16 19l2 3M8 15h.01M16 15h.01"/>',
+card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+};
+const I=(n,s)=>`<svg class="i" viewBox="0 0 24 24"${s?` style="width:${s}px;height:${s}px"`:''}>${P[n]}</svg>`;
+const SB='<div class="sb">9:41<i>●●● ▮</i></div>';
+const NAV=`<nav class="tb"><span class="on">${I('home',22)}Inicio</span><span>${I('chart',22)}Informes</span><span>${I('bank',22)}Patrimonio</span><span>${I('msg',22)}Asistente</span><span>${I('gear',22)}Ajustes</span></nav>`;
+const M=[['cart','Mercadona','Hoy · Supermercado','−54,30 €'],['fuel','Repsol','Hoy · Gasolina','−62,00 €'],['cup','Bar La Esquina','Ayer · Ocio','−18,50 €'],['music','Spotify','Ayer · Suscripciones','−10,99 €'],['down','Nómina','1 dic · Ingreso','+2.150,00 €',1],['train','Renfe','4 dic · Transporte','−10,00 €']];
+const mv=(m)=>`<div class="mv"><span class="ic">${I(m[0])}</span><span class="t"><b>${m[1]}</b><small>${m[2]}</small></span><span class="a${m[4]?' pos':''}">${m[3]}</span></div>`;
+const list=(n=4,from=0)=>M.slice(from,from+n).map(mv).join('');
+const HEAD=(title='Inicio')=>`<div class="pad" style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span style="font-weight:600;color:var(--ink2);font-size:14px">Diciembre 2026</span><span style="display:flex;gap:12px;align-items:center;color:var(--ink2)">${I('search',22)}<span style="width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--p);display:grid;place-items:center;font-weight:700;font-size:13px">EO</span></span></div>${title?`<h1 class="h1 pad" style="margin-top:8px">${title}</h1>`:''}`;
+const REVIEW=`<div class="pad"><div class="white" style="display:flex;align-items:center;gap:12px;padding:12px 14px;margin-top:12px"><span style="width:38px;height:38px;border-radius:12px;background:#fff3dc;color:var(--warn);display:grid;place-items:center">${I('inbox')}</span><span style="flex:1"><b style="font-size:15px">Gastos por revisar</b><br><small style="color:var(--mut)">3 pagos del atajo sin confirmar</small></span><b style="background:var(--p);color:#fff;border-radius:12px;padding:2px 9px;font-size:13px">3</b></div></div>`;
+const LIST=(n=4,title='Movimientos')=>`<div class="pad"><div class="sec"><h3>${title}</h3><a>Ver todo</a></div>${list(n)}</div>`;
+const donut=(pct,size,stroke,color='#7c3aed',track='#e9e3f7')=>{const r=(size-stroke)/2,c=2*Math.PI*r;return `<svg width="${size}" height="${size}" style="transform:rotate(-90deg)"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${track}" stroke-width="${stroke}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c*pct} ${c}"/></svg>`;};
+
+const D=[
+['Anillo de presupuesto','El presupuesto es un anillo que se va cerrando. Lo que te queda va en el centro, y las cuatro acciones son botones redondos debajo.',
+`${HEAD()}<div class="ring">${donut(.71,220,18)}<div class="c"><span class="lbl">Te quedan</span><strong class="num">515,40 €</strong><span class="lbl">de 1.800 €</span></div></div>
+<div class="legend"><span>Gastado <b>1.284,60 €</b></span><span>Ingresado <b class="pos">+2.150 €</b></span></div>
+<div class="acts">${[['plus','Añadir'],['pie','Presupuesto'],['fuel','Gasolineras'],['more','Más']].map(a=>`<span><i>${I(a[0],22)}</i>${a[1]}</span>`).join('')}</div>${LIST(3)}`],
+
+['Cuánto puedes gastar hoy','En vez del total del mes, la cifra grande es lo que puedes gastar cada día hasta fin de mes. La barra de días muestra cuánto mes queda.',
+`${HEAD('')}<div class="hero"><p>Hoy puedes gastar</p><strong class="num">23<small>,43 €</small></strong><div class="sub">al día durante los 22 días que quedan</div><div class="days">${Array.from({length:31},(_,i)=>`<i class="${i<9?'u':''}"></i>`).join('')}</div></div>
+<div class="two"><div><span class="lbl">Gastado</span><b class="num">1.284,60 €</b></div><div><span class="lbl">Presupuesto</span><b class="num">1.800 €</b></div></div>${REVIEW}${LIST(3)}`],
+
+['Cabecera morada','Todo lo importante del mes vive en una cabecera morada que llega hasta arriba: total, barra de presupuesto y las cuatro acciones dentro.',
+`<div class="top">${SB}<div class="row"><span style="font:800 28px var(--ui)">Inicio</span><span style="display:flex;gap:12px;align-items:center">${I('search',22)}<span class="av">EO</span></span></div>
+<div class="amt"><span>Gastado en diciembre</span><strong class="num">1.284,60 €</strong></div><div class="bar"><i></i></div><div class="bl"><span>Te quedan 515,40 €</span><span>de 1.800 €</span></div>
+<div class="acts">${[['plus','Añadir'],['pie','Presupuesto'],['fuel','Gasolineras'],['more','Más']].map(a=>`<span><i>${I(a[0],22)}</i>${a[1]}</span>`).join('')}</div></div>${REVIEW}${LIST(3)}`,1],
+
+['Semana arriba','Una tira con los días de la semana y lo gastado en cada uno. Tocas un día y ves sus movimientos; el mes queda en una línea.',
+`${HEAD()}<div class="week">${[['L',4,'12 €'],['M',5,'37 €'],['X',6,'149 €'],['J',7,'0 €'],['V',8,'286 €'],['S',9,'116 €',1],['D',10,'—']].map(d=>`<span class="${d[3]?'on':''}">${d[0]}<b>${d[1]}</b><small>${d[2]}</small></span>`).join('')}</div>
+<div class="daytot"><div><span class="lbl">Hoy, sábado 9</span><br><strong class="num">116,30 €</strong></div><span class="lbl">2 movimientos</span></div>
+<div class="mini">Este mes llevas <b>1.284,60 €</b> de 1.800 €</div><div class="pad" style="margin-top:6px">${list(2)}</div>${REVIEW}`],
+
+['En qué se va','Inicio responde a una pregunta: en qué se te va el dinero. Barras por categoría con el total encima; los movimientos pasan a «Ver todo».',
+`${HEAD()}<div class="pad" style="margin-top:10px"><span class="lbl">Gastado en diciembre</span><div style="font:800 36px var(--ui);letter-spacing:-.02em" class="num">1.284,60 €</div>
+<div class="sec"><h3>Por categoría</h3><a>Detalle</a></div>
+${[['Supermercado','412,20 €',100,'#7c3aed'],['Casa','320,00 €',78,'#8b5cf6'],['Transporte','236,00 €',57,'#a78bfa'],['Ocio','188,10 €',46,'#c4b5fd'],['Otros','128,30 €',31,'#ddd6fe']].map(c=>`<div class="cat"><div class="l"><b>${c[0]}</b><span class="num">${c[1]}</span></div><div class="t"><i style="width:${c[2]}%;background:${c[3]}"></i></div></div>`).join('')}</div>${LIST(2,'Últimos')}`],
+
+['Añadir con el pulgar','El botón de añadir es una barra ancha abajo, donde llega el pulgar. Las otras acciones pasan a fichas pequeñas que se deslizan.',
+`${HEAD()}<div class="pad" style="margin-top:10px"><span class="lbl">Gastado este mes</span><div style="font:800 36px var(--ui);letter-spacing:-.02em" class="num">1.284,60 €</div><span class="lbl">Te quedan 515,40 € de 1.800 €</span></div>
+<div class="chips"><span>${I('pie',16)}Presupuesto</span><span>${I('fuel',16)}Gasolineras</span><span>${I('inbox',16)}Revisar 3</span><span>${I('more',16)}Más</span></div>${LIST(4)}
+<div class="add">${I('plus',22)} Añadir gasto</div>`],
+
+['Línea de días','Los movimientos se agrupan por día con el total de cada día al lado, unidos por una línea. Se lee como un diario.',
+`${HEAD()}<div class="pad" style="margin-top:6px"><span class="lbl">1.284,60 € de 1.800 € · te quedan 515,40 €</span>
+<div class="day"><span>Hoy</span><span class="num">−116,30 €</span></div><div class="tl">${list(2)}</div>
+<div class="day"><span>Ayer</span><span class="num">−29,49 €</span></div><div class="tl">${list(2,2)}</div>
+<div class="day"><span>Jueves 4</span><span class="num">−10,00 €</span></div><div class="tl">${mv(M[5])}</div></div>`],
+
+['Widgets','Inicio como la pantalla de un iPhone: piezas de distinto tamaño que podrías reordenar o quitar a tu gusto.',
+`${HEAD()}<div class="wg"><div class="w pur"><span style="opacity:.85;font-size:13px">Gastado</span><b class="num">1.284,60 €</b><span style="font-size:12px;opacity:.85">71 % del presupuesto</span></div>
+<div class="w" style="align-items:center;justify-content:center;position:relative">${donut(.71,96,12)}<span style="position:absolute;font-weight:700;font-size:15px">515 €</span><span class="lbl" style="margin-top:4px">te quedan</span></div>
+<div class="w warn"><span style="color:var(--warn)">${I('inbox',24)}</span><b>3</b><span style="font-size:13px;color:#8a5a00">pagos por revisar</span></div>
+<div class="w"><span style="color:var(--p)">${I('fuel',24)}</span><b class="num">1,47 €</b><span class="lbl">Gasóleo más barato cerca</span></div>
+<div class="w big">${list(2)}</div></div>`],
+
+['Ritmo del mes','Una gráfica con lo que llevas gastado frente al ritmo que te haría llegar justo a fin de mes. Ves de un vistazo si vas adelantado.',
+`${HEAD()}<div class="pad" style="margin-top:6px"><span class="lbl">Gastado a día 9</span><div style="font:800 34px var(--ui);letter-spacing:-.02em" class="num">1.284,60 €</div></div>
+<svg class="chart" viewBox="0 0 336 150" width="336" height="150"><line x1="8" y1="140" x2="328" y2="12" stroke="#b9b4c6" stroke-width="2" stroke-dasharray="5 5"/><path d="M8 140 L30 132 L52 118 L74 112 L96 104 L118 70 L140 64 L162 58 L184 52 L196 50" stroke="#7c3aed" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M8 140 L30 132 L52 118 L74 112 L96 104 L118 70 L140 64 L162 58 L184 52 L196 50 L196 140Z" fill="#7c3aed18"/><circle cx="196" cy="50" r="6" fill="#7c3aed" stroke="#fff" stroke-width="3"/></svg>
+<div class="lg"><span><i></i>Tu gasto</span><span><i class="d"></i>Ritmo para 1.800 €</span></div>
+<div class="note">Vas 210 € por encima del ritmo. Si gastas 23 € al día, llegas justo.</div>${LIST(2)}`],
+
+['Una frase','Inicio te cuenta tu mes con una frase. Debajo, fichas para las acciones. Muy tranquilo, casi sin números.',
+`${HEAD('')}<p class="say">Llevas <em>1.284,60 €</em> gastados en diciembre. Te quedan <em>515,40 €</em> para 22 días, unos 23 € al día. Tienes 3 pagos esperando a que los revises.</p>
+<div class="chips"><span class="p">Revisar los 3</span><span>Añadir gasto</span><span>Presupuesto</span><span>Gasolineras</span><span>Más</span></div>${LIST(3,'Lo último')}`],
+
+['Revisar primero','Los pagos del atajo pendientes salen arriba como un montón de tarjetas: confirmas o cambias la cuenta sin salir de Inicio.',
+`${HEAD()}<div class="stack"><div class="c b2" style="height:190px"></div><div class="c b1" style="height:190px"></div><div class="c f"><div class="who"><span class="mv" style="padding:0"><span class="ic">${I('cart')}</span></span><span><b>Mercadona</b><br><small style="color:var(--mut)">Hoy, 13:42 · Apple Pay</small></span></div><strong class="num">54,30 €</strong><small style="color:var(--mut)">Supermercado · BBVA</small><div class="bt"><span>Cambiar</span><span class="ok">Confirmar</span></div></div></div>
+<div class="count">1 de 3 por revisar</div><div class="pad" style="margin-top:8px"><div class="white" style="padding:14px 16px;display:flex;justify-content:space-between"><span><span class="lbl">Gastado</span><br><b class="num" style="font-size:20px">1.284,60 €</b></span><span style="text-align:right"><span class="lbl">Te quedan</span><br><b class="num" style="font-size:20px">515,40 €</b></span></div></div>${LIST(2)}`],
+
+['Tus cuentas arriba','Las tarjetas de tus cuentas, con su saldo, se deslizan en la parte de arriba. El gasto del mes queda en una fila debajo.',
+`${HEAD()}<div class="cards"><div class="bc" style="background:#004481"><small>BBVA</small><b class="num">2.418,32 €</b><small>Cuenta nómina</small></div><div class="bc" style="background:#36a18b"><small>N26</small><b class="num">640,10 €</b><small>Gastos diarios</small></div></div>
+<div class="spend white"><span><span class="lbl">Gastado en diciembre</span><br><b class="num" style="font-size:22px">1.284,60 €</b></span><span style="width:56px;height:56px;position:relative;display:grid;place-items:center">${donut(.71,56,7)}<b style="position:absolute;font-size:12px">71 %</b></span></div>${REVIEW}${LIST(3)}`],
+
+['Título grande','La cifra del mes hace de título de la página, a lo grande, como los títulos de las apps de Apple. Debajo, un selector Gastos, Ingresos y Todo.',
+`${SB}<div class="pad" style="display:flex;justify-content:flex-end;gap:12px;color:var(--ink2);margin-top:2px">${I('search',22)}${I('plus',22)}</div><div class="lt"><div class="m">Diciembre</div><h1 class="num">1.284,60 €</h1><p>gastados · te quedan 515,40 €</p></div>
+<div class="seg"><span class="on">Gastos</span><span>Ingresos</span><span>Todo</span></div>${REVIEW}<div class="pad" style="margin-top:6px">${list(4)}</div>`],
+
+['Termómetro','Un depósito vertical que se va llenando con lo que gastas. A su lado, las tres cifras que importan, en columna.',
+`${HEAD()}<div class="wrap"><div class="th"><b>1.800</b><i></i></div><div class="side"><div><span>Gastado</span><b class="num">1.284,60 €</b></div><div><span>Te quedan</span><b class="num">515,40 €</b></div><div><span>Al día</span><b class="num">23,43 €</b></div><div><span>Ingresos</span><b class="num pos">+2.150 €</b></div></div></div>${REVIEW}${LIST(2)}`],
+
+['Calendario del mes','El mes entero como un calendario: cuanto más oscuro el día, más gastaste. Hoy queda marcado. Ideal para ver los días caros.',
+`${HEAD()}<div class="pad" style="margin-top:6px;display:flex;justify-content:space-between;align-items:baseline"><span style="font:800 28px var(--ui);letter-spacing:-.02em" class="num">1.284,60 €</span><span class="lbl">de 1.800 €</span></div>
+<div class="cal">${['L','M','X','J','V','S','D'].map(d=>`<span class="h">${d}</span>`).join('')}<span class="h"></span>${[3,1,2,4,0,1,2,0,1,2,0,2,4,3,1,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0].slice(0,31).map((l,i)=>`<span class="${i<9?'l'+l:''}${i===8?' to':''}">${i+1}</span>`).join('')}</div>
+<div class="pad"><div class="sec"><h3>Sábado 9</h3><a>Ver todo</a></div>${list(2)}</div>`],
+
+['Solo texto','Sin tarjetas ni iconos: una cifra fina, enlaces de texto y una lista limpia. Lo más sobrio y rápido de leer.',
+`${HEAD('')}<div class="big"><span>Diciembre</span><strong class="num">1.284,60 €</strong><p>Te quedan 515,40 € de 1.800 €. Tienes 3 pagos por revisar.</p></div>
+<div class="links"><span>Añadir</span><span>Revisar</span><span>Presupuesto</span><span>Más</span></div>
+<div class="list">${M.slice(0,5).map(m=>`<div class="r"><span>${m[1]}<small>${m[2]}</small></span><span class="num${m[4]?' pos':''}">${m[3]}</span></div>`).join('')}</div>`],
+
+['Escribe el gasto','Arriba del todo, un campo donde escribes «café 2,50» y se apunta. La app propone categoría y cuenta antes de guardar.',
+`${HEAD()}<div class="ask"><div class="q">café 2,50 bbva<i></i></div><div class="sug"><span>Ocio</span><span>BBVA</span><span>Hoy</span><span>Guardar</span></div></div>
+<div class="prev"><span class="mv" style="padding:0"><span class="ic">${I('cup')}</span></span><span style="flex:1"><b>Café</b><br><small style="color:var(--mut)">Ocio · BBVA · hoy</small></span><b class="num">−2,50 €</b></div>
+<div class="pad" style="margin-top:14px;display:flex;justify-content:space-between"><span><span class="lbl">Gastado</span><br><b class="num" style="font-size:22px">1.284,60 €</b></span><span style="text-align:right"><span class="lbl">Te quedan</span><br><b class="num" style="font-size:22px">515,40 €</b></span></div>${REVIEW}${LIST(2)}`],
+
+['Frente al mes pasado','Cada cifra se compara con el mes anterior a estas alturas. Te dice si vas mejor o peor y en qué categoría cambia.',
+`${HEAD()}<div class="vs"><div><span class="lbl">Diciembre, día 9</span><b class="num">1.284,60 €</b></div><div><span class="lbl">Noviembre, día 9</span><b class="num" style="color:var(--mut)">1.402,15 €</b></div></div>
+<div class="delta">117,55 € menos que el mes pasado por estas fechas</div>
+<div class="pad" style="margin-top:8px">${[['Supermercado','412 € · 380 €',100,92],['Ocio','188 € · 296 €',63,100],['Transporte','236 € · 210 €',100,89]].map(c=>`<div class="cmp"><div class="l"><b>${c[0]}</b><span class="num lbl">${c[1]}</span></div><div class="bars"><i style="width:${c[2]}%"></i><i class="o" style="width:${c[3]}%"></i></div></div>`).join('')}</div>${LIST(2)}`],
+
+['Noche','La misma estructura de hoy en modo oscuro, con el total sobre una banda morada oscura. Para usarla por la noche o si prefieres el oscuro.',
+`<div class="glow"></div>${SB}<div class="pad" style="position:relative;display:flex;justify-content:space-between;align-items:center"><span style="font:800 28px var(--ui)">Inicio</span><span style="color:#bcb3d4">${I('search',22)}</span></div>
+<div class="amt"><span>Gastado en diciembre</span><strong class="num">1.284,60 €</strong></div><div class="bar"><i></i></div><div class="bl"><span>Te quedan 515,40 €</span><span>de 1.800 €</span></div>
+<div class="acts">${[['plus','Añadir'],['pie','Presupuesto'],['fuel','Gasolineras'],['more','Más']].map(a=>`<span>${I(a[0],22)}${a[1]}</span>`).join('')}</div><div class="list">${list(4)}</div>`,1],
+
+['Pestañas','Pestañas arriba (Resumen, Movimientos, Por revisar) para separar lo que ahora está todo junto. En Resumen, tres cifras en fila.',
+`${HEAD()}<div class="tabs"><span class="on">Resumen</span><span>Movimientos</span><span>Por revisar · 3</span></div>
+<div class="stat"><div><small>Gastado</small><b class="num">1.284 €</b></div><div><small>Te quedan</small><b class="num">515 €</b></div><div><small>Ingresos</small><b class="num pos">2.150 €</b></div></div>
+<div class="pad" style="margin-top:14px"><div style="height:10px;border-radius:5px;background:#e9e3f7;overflow:hidden"><i style="display:block;width:71%;height:100%;background:var(--p)"></i></div><div class="lbl" style="margin-top:6px">71 % del presupuesto de 1.800 €</div></div>${LIST(4,'Hoy y ayer')}`],
+];
+document.getElementById('grid').innerHTML=D.map((d,i)=>`<section class="card"><div class="meta"><div class="n">${i+1}</div><h2>${d[0]}</h2><p>${d[1]}</p></div><div class="phone d${i+1}"><div class="scr">${d[3]?'':SB}${d[2]}${NAV}</div></div></section>`).join('');
+</script>
+</body>
+</html>
