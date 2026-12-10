@@ -11,6 +11,7 @@ export const TRANSFER='Transferencia';
 export const defaultCategories=():Category[]=>categories.map((name,i)=>({name,color:colors[i%colors.length]}));
 export const emptyProfile=():Profile=>({displayName:'',ownerName:''});
 export const money=(cents:number)=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(cents/100);
+export const dayAmount=(cents:number)=>{const euros=Math.round(cents/100);return euros<1000?`${euros}€`:`${(euros/1000).toLocaleString('es-ES',{maximumFractionDigits:euros<10000?1:0})}k`;};
 export const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 export function parseMoney(value:string){if(!/^\d{1,6}([.,]\d{1,2})?$/.test(value.trim()))throw Error('Escribe un importe válido, sin separadores de miles y con hasta dos decimales.');const [whole,decimal='']=value.trim().replace(',','.').split('.');const cents=Number(whole)*100+Number(decimal.padEnd(2,'0'));if(cents<=0||cents>99999999)throw Error('El importe debe estar entre 0,01 y 999.999,99 €.');return cents;}
 export const emptyData=():Data=>({version:3,transactions:[],accounts:['Efectivo'],budgets:{},planning:emptyPlanning(),assets:[],categories:defaultCategories(),profile:emptyProfile()});

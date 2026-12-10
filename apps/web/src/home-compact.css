@@ -41,3 +41,15 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:14px;backgrou
 .app-shell:has(.home-page) .app-footer{display:none}
 /* The movements panel is a card, not a sheet glued to the screen edge: all four corners are rounded where the page ends. */
 .home-movements{border-radius:32px}
+.home-page>.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.day-strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;margin:14px -20px;padding:0 20px;overscroll-behavior-inline:contain}
+.day-strip::-webkit-scrollbar{display:none}
+.day-strip-card{flex:0 0 50px;width:50px;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px;background:var(--color-surface);color:var(--color-ink);scroll-snap-align:center}
+.day-strip-weekday{font-size:11px;color:var(--color-muted)}
+.day-strip-card strong{font-size:17px;font-weight:700;line-height:21px}
+.day-strip-amount{font-size:10.5px;font-variant-numeric:tabular-nums;color:var(--color-muted)}
+.day-strip-card.is-today{background:var(--color-primary);color:var(--color-on-primary)}
+.day-strip-card.is-today .day-strip-weekday,.day-strip-card.is-today .day-strip-amount{color:var(--color-on-primary);opacity:.75}
+.day-strip-card.is-future{background:transparent;box-shadow:inset 0 0 0 1px var(--color-border)}
+.day-strip-card.is-selected:not(.is-today){box-shadow:inset 0 0 0 2px var(--color-primary)}
+.day-strip-card:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}

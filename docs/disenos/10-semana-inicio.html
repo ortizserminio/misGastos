@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>misGastos · Semana arriba · 10 opciones</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#E9EDEB;--sf:#FFFFFF;--sf2:#D9E1DD;--ink:#1B1F1E;--ink2:#3F4643;--mut:#5F6663;--line:#DCE2DF;--p:#0E4A40;--ps:#08322B;--soft:#CFE4DC;--warn:#C2410C;--wsoft:#FFF1E8;--pos:#0B7A55;--neg:#B43A34;
+ --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--sh:0 1px 2px #1E282310,0 4px 16px #1E282310}
+body{background:#dfe4e1;color:var(--ink);font-family:var(--ui)}
+.intro{max-width:980px;margin:0 auto;padding:56px 24px 8px}
+.intro h1{font:800 36px/1.1 var(--ui);letter-spacing:-.03em}
+.intro p{color:var(--ink2);margin-top:12px;font-size:17px;max-width:720px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(392px,1fr));gap:56px 24px;max-width:1760px;margin:0 auto;padding:40px 24px 96px}
+.card{display:flex;flex-direction:column;align-items:center;gap:20px}
+.meta{width:360px}
+.meta .n{font:700 14px var(--ui);color:var(--p)}
+.meta h2{font:700 21px var(--ui);margin:2px 0 6px;letter-spacing:-.01em}
+.meta p{font-size:14px;color:var(--ink2);line-height:1.45}
+.phone{width:360px;height:780px;border-radius:48px;overflow:hidden;position:relative;background:var(--bg);box-shadow:0 0 0 10px #161a19,0 0 0 11px #3b413e,0 30px 60px #1e28232e;flex:none}
+.phone::after{content:"";position:absolute;top:11px;left:50%;transform:translateX(-50%);width:112px;height:32px;background:#000;border-radius:20px;z-index:50}
+.scr{position:absolute;inset:0;overflow:hidden;padding:0 20px}
+.sb{height:50px;display:flex;justify-content:space-between;align-items:center;padding:6px 10px 0 16px;font:600 15px var(--ui)}
+.sb i{font-style:normal;font-size:12px;letter-spacing:1px}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}
+/* ===== Inicio actual (copiado de home-compact.css) ===== */
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.msel{height:44px;display:flex;align-items:center;background:var(--sf);border-radius:999px;box-shadow:var(--sh);font-size:15px;font-weight:600}
+.msel span{padding:0 4px}.msel b{width:36px;display:grid;place-items:center;color:var(--ink2)}
+.hacts{display:flex;gap:4px;padding:4px;background:var(--sf);border-radius:999px;box-shadow:var(--sh)}
+.hacts span{width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
+.hacts .av{background:var(--soft);color:var(--p);font-weight:700;font-size:13px}
+h1.t{font-size:34px;line-height:41px;letter-spacing:-.02em;font-weight:700;margin:20px 0 14px}
+.rev{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--sf);border-radius:22px;box-shadow:0 4px 14px #1E282310;margin-bottom:12px}
+.rev .ic{width:40px;height:40px;border-radius:50%;background:var(--soft);color:var(--p);display:grid;place-items:center}
+.rev .c{flex:1}.rev .c strong{display:block;font-size:16px;font-weight:600}.rev .c small{font-size:13px;color:var(--mut)}
+.rev b{min-width:24px;height:24px;border-radius:50%;background:var(--warn);color:#fff;font-size:13px;display:grid;place-items:center}
+.rev>svg{color:var(--mut)}
+.spend{padding:16px 18px;background:var(--sf);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh)}
+.spend .top{display:flex;justify-content:space-between}
+.spend .top span{color:var(--mut);font-size:15px}.spend .top strong{display:block;margin-top:3px;font-size:30px;line-height:38px;font-weight:700;letter-spacing:-.02em}
+.spend .top em{font-style:normal;display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:999px;background:var(--sf2);color:var(--p);font-size:13px;font-weight:600}
+.prog{height:8px;margin-top:18px;background:var(--sf2);border-radius:999px;overflow:hidden}.prog i{display:block;width:71%;height:100%;background:var(--p);border-radius:999px}
+.bl{display:flex;justify-content:space-between;margin-top:9px;color:var(--mut);font-size:13px}
+.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0 14px}
+.acts span{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--p);font-size:13px;font-weight:600}
+.acts i{width:60px;height:60px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}.sec h3{font:700 20px var(--ui)}.sec a{color:var(--p);font-weight:600;font-size:15px}
+.mv{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mv .ic{width:40px;height:40px;border-radius:12px;background:var(--sf);color:var(--p);display:grid;place-items:center}
+.mv .tx{flex:1}.mv .tx b{display:block;font-size:15px;font-weight:600}.mv .tx small{font-size:12.5px;color:var(--mut)}
+.mv .a{font-weight:600;font-variant-numeric:tabular-nums}
+nav.tb{position:absolute;left:12px;right:12px;bottom:16px;height:64px;border-radius:32px;background:#ffffffee;backdrop-filter:blur(14px);box-shadow:0 6px 24px #1E28231f;display:flex;justify-content:space-around;align-items:center;z-index:20}
+nav.tb span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:600;color:var(--mut)}nav.tb span.on{color:var(--p)}
+/* ===== Tiras de la semana ===== */
+/* 1 fichas */
+.w1{display:flex;gap:5px;margin-top:14px}
+.w1 span{flex:1;padding:8px 0 7px;border-radius:14px;background:var(--sf);text-align:center;font-size:11.5px;color:var(--mut)}
+.w1 b{display:block;font-size:17px;color:var(--ink);margin:1px 0}.w1 small{font-size:10.5px;font-variant-numeric:tabular-nums}
+.w1 .on{background:var(--p);color:#cfe4dc}.w1 .on b{color:#fff}
+.w1 .fu{background:none;box-shadow:inset 0 0 0 1px var(--line)}
+/* 2 semana en la cabecera */
+.w2{display:flex;justify-content:space-between;margin-top:6px}
+.w2 span{width:40px;height:56px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--mut)}
+.w2 b{font-size:17px;color:var(--ink)}
+.w2 .on{background:var(--ink);color:#c9d2ce}.w2 .on b{color:#fff}
+.w2 i{width:5px;height:5px;border-radius:50%;background:var(--p);margin-top:3px}.w2 .on i{background:#8fd1b9}.w2 i.no{background:none}
+/* 3 barras */
+.w3{background:var(--sf);border-radius:22px;padding:12px 14px 10px;margin-top:14px;box-shadow:var(--sh)}
+.w3 .hd{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}.w3 .hd b{color:var(--ink);font-size:15px}
+.w3 .bars{display:flex;align-items:flex-end;gap:8px;height:66px;margin-top:8px;position:relative}
+.w3 .bars::before{content:"";position:absolute;left:0;right:0;bottom:21px;border-top:1.5px dashed #b6c3bd}
+.w3 .bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11px;color:var(--mut)}
+.w3 .bars i{width:100%;border-radius:6px;background:var(--soft)}.w3 .bars .on i{background:var(--p)}.w3 .bars .on{color:var(--ink);font-weight:700}
+/* 4 tarjeta de semana con total */
+.w4{background:var(--p);color:#fff;border-radius:22px;padding:14px;margin-top:14px}
+.w4 .hd{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:#b9d6cb}.w4 .hd b{font-size:20px;color:#fff;letter-spacing:-.01em}
+.w4 .d{display:flex;gap:4px;margin-top:10px}
+.w4 .d span{flex:1;text-align:center;padding:6px 0;border-radius:12px;font-size:11px;color:#b9d6cb}
+.w4 .d b{display:block;font-size:15px;color:#fff}.w4 .d small{font-size:10px}
+.w4 .d .on{background:#ffffff26}
+/* 5 anillos */
+.w5{display:flex;justify-content:space-between;margin-top:14px}
+.w5 span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mut)}
+.w5 .r{position:relative;width:40px;height:40px}.w5 .r svg{transform:rotate(-90deg)}
+.w5 .r b{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;color:var(--ink)}
+.w5 .on .r b{color:var(--p)}.w5 .on{color:var(--p);font-weight:700}
+/* 6 tira del mes */
+.w6{position:relative;margin:14px -20px 0;overflow:hidden}
+.w6 .s{display:flex;gap:6px;padding:0 20px;transform:translateX(-312px)}
+.w6 span{flex:none;width:44px;padding:8px 0;border-radius:14px;text-align:center;font-size:11px;color:var(--mut);background:var(--sf)}
+.w6 b{display:block;font-size:17px;color:var(--ink)}.w6 small{font-size:10px}
+.w6 .on{background:var(--p);color:#b9d6cb}.w6 .on b{color:#fff}
+.w6 .fu{background:none;box-shadow:inset 0 0 0 1px var(--line)}
+.w6::before,.w6::after{content:"";position:absolute;top:0;bottom:0;width:28px;z-index:2}.w6::before{left:0;background:linear-gradient(90deg,var(--bg),transparent)}.w6::after{right:0;background:linear-gradient(-90deg,var(--bg),transparent)}
+/* 7 límite diario */
+.w7{margin-top:14px}
+.w7 .lim{font-size:12.5px;color:var(--mut);margin-bottom:6px}.w7 .lim b{color:var(--ink)}
+.w7 .d{display:flex;gap:5px}
+.w7 span{flex:1;padding:8px 0;border-radius:14px;background:var(--sf);text-align:center;font-size:11px;color:var(--mut);border-top:3px solid var(--pos)}
+.w7 .d b{display:block;font-size:16px;color:var(--ink)}.w7 .d small{font-size:10.5px;font-variant-numeric:tabular-nums}
+.w7 .over{border-top-color:var(--warn)}.w7 .over small{color:var(--warn);font-weight:700}
+.w7 .on{box-shadow:inset 0 0 0 2px var(--p)}
+.w7 .fu{background:none;border-top-color:var(--line)}
+/* 8 mínima */
+.w8{display:flex;justify-content:space-between;margin-top:10px;padding:0 6px}
+.w8 span{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;color:var(--mut);width:30px}
+.w8 b{font-size:15px;color:var(--ink);font-weight:600;width:30px;height:30px;border-radius:50%;display:grid;place-items:center}
+.w8 .on b{background:var(--p);color:#fff}
+.w8 i{width:5px;height:5px;border-radius:50%;background:var(--p)}.w8 i.no{background:none}
+/* 9 subrayado */
+.w9{display:flex;border-bottom:1px solid var(--line);margin-top:12px}
+.w9 span{flex:1;text-align:center;padding:4px 0 9px;font-size:11px;color:var(--mut)}
+.w9 b{display:block;font-size:18px;color:var(--ink);font-weight:600}.w9 small{font-size:10.5px;font-variant-numeric:tabular-nums}
+.w9 .on{box-shadow:inset 0 -3px 0 var(--p)}.w9 .on b,.w9 .on small{color:var(--p);font-weight:700}
+/* 10 resumen del día */
+.w10 .d{display:flex;gap:5px;margin-top:14px}
+.w10 .d span{flex:1;padding:7px 0;border-radius:14px;text-align:center;font-size:11px;color:var(--mut);background:var(--sf)}
+.w10 .d b{display:block;font-size:16px;color:var(--ink)}
+.w10 .d .on{background:var(--p);color:#b9d6cb}.w10 .d .on b{color:#fff}
+.w10 .d .fu{background:none;box-shadow:inset 0 0 0 1px var(--line)}
+.w10 .say{margin-top:10px;font-size:14px;color:var(--ink2)}.w10 .say b{color:var(--ink)}
+@media (max-width:420px){.grid{grid-template-columns:1fr;padding:24px 8px 64px}.phone,.meta{width:340px}}
+</style>
+</head>
+<body>
+<header class="intro">
+<h1>Semana arriba · 10 opciones</h1>
+<p>La tira de la semana encima y, debajo, el Inicio tal y como está ahora: aviso de pagos por revisar, gasto del mes con la barra del presupuesto, los cuatro botones y Movimientos. Lo único que cambia entre opciones es la tira de la semana. Están con el tema Pino, el que trae la app por defecto. Hoy es jueves 10.</p>
+</header>
+<main class="grid" id="grid"></main>
+<script>
+const P={
+plus:'<path d="M12 5v14M5 12h14"/>',
+pie:'<path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+fuel:'<path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.8a2 2 0 0 0-.6-1.4L18 5"/>',
+more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',
+chev:'<path d="m9 18 6-6-6-6"/>',
+home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+chart:'<path d="M5 21v-6M12 21V9M19 21V3"/>',
+bank:'<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l9 5H3z"/>',
+msg:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+cart:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 7H6"/>',
+car:'<path d="M19 17h2v-4l-2-5H5l-2 5v4h2"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5"/>',
+cup:'<path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM6 2v2M10 2v2M14 2v2"/>',
+music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+down:'<path d="M17 7 7 17M17 17H7V7"/>',
+train:'<rect x="4" y="3" width="16" height="13" rx="2"/><path d="M4 11h16M8 19l-2 3M16 19l2 3M8 15h.01M16 15h.01"/>',
+card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+};
+const I=(n,s)=>`<svg class="i" viewBox="0 0 24 24"${s?` style="width:${s}px;height:${s}px"`:''}>${P[n]}</svg>`;
+
+const SB='<div class="sb">9:41<i>●●● ▮</i></div>';
+const NAV=`<nav class="tb"><span class="on">${I('home',22)}Inicio</span><span>${I('chart',22)}Informes</span><span>${I('bank',22)}Patrimonio</span><span>${I('msg',22)}Asistente</span><span>${I('gear',22)}Ajustes</span></nav>`;
+// Semana del lunes 7 al domingo 13 de diciembre; hoy es jueves 10.
+const W=[['L',7,'12 €',12],['M',8,'37 €',37],['X',9,'149 €',149],['J',10,'19 €',19,'on'],['V',11,'',0,'fu'],['S',12,'',0,'fu'],['D',13,'',0,'fu']];
+const HEAD=(pill='Jueves, 10 dic')=>`<div class="head"><div class="msel"><b>‹</b><span>${pill}</span><b>›</b></div><div class="hacts"><span>${I('search',22)}</span><span class="av">EO</span></div></div>`;
+const T='<h1 class="t">Inicio</h1>';
+const M=[['cup','Bar La Esquina','Hoy · Ocio','−18,50 €'],['fuel','Repsol','Ayer · Gasolina','−62,00 €'],['cart','Mercadona','Ayer · Supermercado','−54,30 €'],['music','Spotify','Ayer · Suscripciones','−10,99 €']];
+const REST=(title=true)=>`${title?T:''}<div class="rev"><span class="ic">${I('inbox')}</span><span class="c"><strong>Gastos por revisar</strong><small>3 pagos del atajo sin confirmar</small></span><b>3</b>${I('chev')}</div>
+<div class="spend"><div class="top"><div><span>Gastado este mes</span><strong class="num">1.284,60 €</strong></div><em>${I('card',17)} Cuentas</em></div><div class="prog"><i></i></div><div class="bl"><span>Te quedan 515,40 €</span><span>Presupuesto 1.800 €</span></div></div>
+<div class="acts">${[['plus','Añadir'],['pie','Presupuesto'],['fuel','Gasolineras'],['more','Más']].map(a=>`<span><i>${I(a[0],26)}</i>${a[1]}</span>`).join('')}</div>
+<div class="sec"><h3>Movimientos</h3><a>Ver todo</a></div>${M.map(m=>`<div class="mv"><span class="ic">${I(m[0])}</span><span class="tx"><b>${m[1]}</b><small>${m[2]}</small></span><span class="a">${m[3]}</span></div>`).join('')}`;
+const ring=(pct,on)=>{const r=17,c=2*Math.PI*r;return `<svg width="40" height="40"><circle cx="20" cy="20" r="${r}" fill="none" stroke="#D9E1DD" stroke-width="4"/>${pct?`<circle cx="20" cy="20" r="${r}" fill="none" stroke="${pct>1?'#C2410C':'#0E4A40'}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c*Math.min(pct,1)} ${c}"/>`:''}</svg>`;};
+const max=149;
+const D=[
+['Fichas de días','Siete fichas blancas justo debajo de la cabecera con lo gastado cada día. Hoy va en verde oscuro; los días que faltan, solo con borde.',
+`${HEAD()}<div class="w1">${W.map(d=>`<span class="${d[4]||''}">${d[0]}<b>${d[1]}</b><small>${d[2]||'·'}</small></span>`).join('')}</div>${REST()}`],
+['La semana sustituye a la fecha','La cápsula de la fecha se queda solo con el mes y la semana pasa a ser la forma de elegir el día. Un punto marca los días con gastos.',
+`${HEAD('Diciembre 2026')}<div class="w2">${W.map(d=>`<span class="${d[4]==='on'?'on':''}">${d[0]}<b>${d[1]}</b><i class="${d[3]?'':'no'}"></i></span>`).join('')}</div>${REST()}`],
+['Barras de la semana','Una pequeña gráfica de barras por día con el total de la semana. La línea discontinua es lo que te toca gastar al día para cumplir el presupuesto.',
+`${HEAD()}<div class="w3"><div class="hd"><span>Esta semana</span><b class="num">217 €</b></div><div class="bars">${W.map(d=>`<div class="${d[4]==='on'?'on':''}"><i style="height:${d[3]?Math.max(4,d[3]/max*44):3}px"></i>${d[0]}</div>`).join('')}</div></div>${REST()}`],
+['Tarjeta de la semana','La semana va en una tarjeta verde con su total arriba. Debajo, la de gasto del mes como ahora: queda claro qué es de la semana y qué del mes.',
+`${HEAD()}<div class="w4"><div class="hd"><span>Esta semana</span><b class="num">217,00 €</b></div><div class="d">${W.map(d=>`<span class="${d[4]==='on'?'on':''}">${d[0]}<b>${d[1]}</b><small>${d[2]||'·'}</small></span>`).join('')}</div></div>${REST()}`],
+['Anillos por día','Cada día es un anillo que se llena con lo gastado frente a lo que te toca al día (23 €). Si te pasas, el anillo se pone naranja.',
+`${HEAD()}<div class="w5">${W.map(d=>`<span class="${d[4]==='on'?'on':''}"><span class="r">${ring(d[3]/23,d[4]==='on')}<b>${d[1]}</b></span>${d[0]}</span>`).join('')}</div>${REST()}`],
+['Tira del mes deslizable','No es solo la semana: es el mes entero en una tira que deslizas con el dedo, con hoy centrado. Sirve para ir a cualquier día.',
+`${HEAD()}<div class="w6"><div class="s">${[[ 'X',2,'34 €'],['J',3,'9 €'],['V',4,'10 €'],['S',5,'21 €'],['D',6,'69 €'],...W.map(d=>[d[0],d[1],d[2],0,d[4]]),['L',14,'',0,'fu'],['M',15,'',0,'fu'],['X',16,'',0,'fu']].map(d=>`<span class="${d[4]||''}">${d[0]}<b>${d[1]}</b><small>${d[2]||'·'}</small></span>`).join('')}</div></div>${REST()}`],
+['Con límite diario','Encima de la tira, lo que puedes gastar al día. Cada día lleva una raya arriba: verde si estuviste dentro y naranja si te pasaste.',
+`${HEAD()}<div class="w7"><div class="lim">Puedes gastar <b>23 € al día</b> hasta fin de mes</div><div class="d">${W.map(d=>`<span class="${[d[4]||'',d[3]>23?'over':''].join(' ')}">${d[0]}<b>${d[1]}</b><small>${d[2]||'·'}</small></span>`).join('')}</div></div>${REST()}`],
+['Mínima','Solo letras y números, como el calendario de iOS. Hoy en un círculo y un punto bajo los días con gastos. Ocupa muy poco.',
+`${HEAD()}<div class="w8">${W.map(d=>`<span class="${d[4]==='on'?'on':''}">${d[0]}<b>${d[1]}</b><i class="${d[3]?'':'no'}"></i></span>`).join('')}</div>${REST()}`],
+['Subrayado','La semana como pestañas: el día elegido se subraya en verde y lleva su importe debajo. Limpia, sin fondos.',
+`${HEAD()}<div class="w9">${W.map(d=>`<span class="${d[4]==='on'?'on':''}">${d[0]}<b>${d[1]}</b><small>${d[2]||'·'}</small></span>`).join('')}</div>${REST()}`],
+['Semana y resumen del día','Fichas solo con el número del día y una frase debajo con lo de hoy. Como la frase ya lo dice, el título «Inicio» desaparece.',
+`${HEAD()}<div class="w10"><div class="d">${W.map(d=>`<span class="${d[4]||''}">${d[0]}<b>${d[1]}</b></span>`).join('')}</div><p class="say">Hoy llevas <b>18,50 €</b> en 1 movimiento. Esta semana, <b>217 €</b>.</p></div><div style="height:14px"></div>${REST(false)}`],
+];
+document.getElementById('grid').innerHTML=D.map((d,i)=>`<section class="card"><div class="meta"><div class="n">${i+1}</div><h2>${d[0]}</h2><p>${d[1]}</p></div><div class="phone"><div class="scr">${SB}${d[2]}${NAV}</div></div></section>`).join('');
+</script>
+</body>
+</html>
