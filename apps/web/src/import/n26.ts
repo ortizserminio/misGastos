@@ -5,10 +5,11 @@ export const isN26=(pages:PdfPage[])=>/NTSBESM1XXX/.test(pdfText(pages))||(/Extr
 function kindOf(type:string):RowKind{if(/^Mastercard/i.test(type))return 'card';if(/^Bizum/i.test(type))return 'bizum';if(/^(Ingresos|Transferencias)/i.test(type))return 'transfer';return 'other';}
 export function parseN26(pages:PdfPage[]):ParsedStatement{
  const all=pdfText(pages),ownIban=all.match(/IBAN:\s*([A-Z]{2}\d{2}[A-Z0-9]{10,30})\s*•\s*BIC:\s*NTSBESM1XXX/)?.[1],period=all.match(/(\d{2}\.\d{2}\.\d{4})\s+hasta/)?.[1];
- const raw:Omit<ImportRow,'externalId'>[]=[];let opening:ParsedStatement['opening'];
+ const raw:Omit<ImportRow,'externalId'>[]=[];let opening:ParsedStatement['opening'],closing:ParsedStatement['closing'];
  for(const page of pages){
   const prev=page.find(i=>i.str==='Saldo previo');
   if(prev&&period&&!opening){const v=page.find(i=>MONEY.test(i.str)&&Math.abs(i.y-prev.y)<=4);if(v)opening={date:parseDate(period),valueCents:parseAmount(v.str)};}
+  const final=page.find(i=>i.str==='Tu nuevo saldo');if(final){const v=page.find(i=>MONEY.test(i.str)&&Math.abs(i.y-final.y)<=4);if(v)closing={date:raw.at(-1)?.date??parseDate(period??'01.01.2000'),valueCents:parseAmount(v.str)};}
   const reserva=page.find(i=>i.str==='Fecha de reserva'),desc=page.find(i=>i.str==='Descripción');if(!reserva||!desc)continue;
   const footer=page.find(i=>i.str==='Emitido en')?.y??60;
   const amounts=page.filter(i=>MONEY.test(i.str)&&i.x>reserva.x+80&&i.y<reserva.y).sort((a,b)=>b.y-a.y);
@@ -22,5 +23,5 @@ export function parseN26(pages:PdfPage[]):ParsedStatement{
   });
  }
  if(!raw.length)throw Error('No he encontrado movimientos en este PDF de N26.');
- return {format:'n26',bankName:'N26',...(ownIban?{ownIban}:{}),...(opening?{opening}:{}),rows:withIds(`n26${ownIban?'-'+ownIban.slice(-4):''}`,raw)};
+ return {format:'n26',bankName:'N26',...(ownIban?{ownIban}:{}),...(opening?{opening}:{}),...(closing?{closing}:{}),rows:withIds(`n26${ownIban?'-'+ownIban.slice(-4):''}`,raw)};
 }

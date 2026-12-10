@@ -17,7 +17,7 @@ function columns(page:PdfPage):Cols|undefined{
 const text=(items:PdfItem[])=>[...items].sort((a,b)=>b.y-a.y||a.x-b.x).map(i=>i.str).join(' ').replace(/\s+/g,' ').trim();
 export function parseTradeRepublicPdf(pages:PdfPage[]):ParsedStatement{
  const all=pdfText(pages),ownIban=pages[0]?.find(i=>/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(i.str))?.str;
- const raw:Omit<ImportRow,'externalId'>[]=[];let cols:Cols|undefined;
+ const raw:Omit<ImportRow,'externalId'>[]=[];let cols:Cols|undefined,closing:ParsedStatement['closing'];
  for(const page of pages){
   cols=columns(page)??cols;if(!cols)continue;const c=cols,top=page.find(i=>i.str==='TIPO')?.y??Infinity;
   const end=page.find(i=>/^RESUMEN DEL BALANCE/.test(i.str))?.y??90;
@@ -27,6 +27,7 @@ export function parseTradeRepublicPdf(pages:PdfPage[]):ParsedStatement{
    const year=own.find(i=>/^\d{4}$/.test(i.str)&&Math.abs(i.x-c.fecha)<6)?.str;if(!year)return;
    const inn=own.find(i=>MONEY.test(i.str)&&i.x>=c.entrada-8&&i.x<c.salida-4),out=own.find(i=>MONEY.test(i.str)&&i.x>=c.salida-4&&i.x<c.balance-4);
    const amountCents=inn?Math.abs(parseAmount(inn.str)):out?-Math.abs(parseAmount(out.str)):0;if(!amountCents)return;
+   const balance=own.find(i=>MONEY.test(i.str)&&i.x>=c.balance-20);if(balance)closing={date:trDate(start.str,year),valueCents:parseAmount(balance.str)};
    const type=text(own.filter(i=>i.x>=c.tipo-4&&i.x<c.desc-4)),description=text(own.filter(i=>i.x>=c.desc-4&&i.x<c.entrada-8)),kind=kindOf(type);
    const m=description.match(/^(?:Incoming transfer from|Outgoing transfer for)\s+(.+?)\s*(?:\(([A-Z]{2}\d{2}[A-Z0-9]{10,30})\))?\s*$/);
    const instrument=kind==='trade'?description.match(/(?:execution|Buy trade|Sell trade|Compra|Venta)\s+[A-Z]{2}[A-Z0-9]{9}\d\s+(.+?)(?:,\s*quantity:.*)?$/i)?.[1]:undefined;
@@ -38,5 +39,5 @@ export function parseTradeRepublicPdf(pages:PdfPage[]):ParsedStatement{
  const period=all.match(/(\d{1,2}\s+[a-zé]{3,4})\.?\s+(\d{4})\s*-\s*\d{1,2}\s+[a-zé]{3,4}\.?\s+\d{4}/i),summary=pages[0]?.find(i=>i.str==='Cuenta corriente');
  const initial=summary&&pages[0].filter(i=>MONEY.test(i.str)&&Math.abs(i.y-summary.y)<=4).sort((a,b)=>a.x-b.x)[0];
  const opening=period&&initial?{date:trDate(period[1],period[2]),valueCents:parseAmount(initial.str)}:undefined;
- return {format:'traderepublic',bankName:'Trade Republic',...(ownIban?{ownIban}:{}),...(opening?{opening}:{}),rows:withIds(`trpdf${ownIban?'-'+ownIban.slice(-4):''}`,raw)};
+ return {format:'traderepublic',bankName:'Trade Republic',...(ownIban?{ownIban}:{}),...(opening?{opening}:{}),...(closing?{closing}:{}),rows:withIds(`trpdf${ownIban?'-'+ownIban.slice(-4):''}`,raw)};
 }
