@@ -120,6 +120,25 @@ test('classifies card, Bizum, transfers, refunds, cash and denied operations', (
  assert.equal(parseNotification({app:'BBVA',titulo:'',subtitulo:'',texto:'Operacion denegada de 12 EUR'}),null);
 });
 test('aviso is a short sentence ready to show in a notification', () => {
-  assert.equal(aviso('expense', 50, 'MNE*95018532Moneynet_S'), '−0,50 € en Moneynet S · por revisar');
-  assert.equal(aviso('income', 123456, 'Bizum de Juan'), '+1.234,56 € de Bizum de Juan · por revisar');
+  assert.equal(aviso('expense', 50, 'MNE*95018532Moneynet_S'), 'Gasto · −0,50 € · Moneynet S · por revisar');
+  assert.equal(aviso('income', 123456, 'Bizum de Juan'), 'Entrada · +1.234,56 € · Bizum de Juan · por revisar');
+});
+test('real N26, Trade Republic and Sabadell notifications preserve direction and counterpart',()=>{
+ const cases=[
+  ['N26','Tu pago de 257,86 € a Ryanair se ha procesado correctamente.','expense','out','card',25786,'Ryanair'],
+  ['N26','Acabas de recibir 129.00 € de IVAN M.F. a través de Bizum.','income','in','bizum',12900,'Bizum de IVAN M.F.'],
+  ['Trade Republic','Gastaste 2,27 € en Dia.','expense','out','card',227,'Dia'],
+  ['N26','Ivan M.F. ha recibido 250,00 € por Bizum','expense','out','bizum',25000,'Bizum a Ivan M.F.'],
+  ['N26','Ivan M.F. ha recibido tu Bizum de 250,00 €','expense','out','bizum',25000,'Bizum a Ivan M.F.'],
+  ['N26','Bizum enviado: Ivan M.F. ha recibido 250,00 €','expense','out','bizum',25000,'Bizum a Ivan M.F.'],
+  ['N26','Has recibido 100,00 € de Esterly Ortiz Serminio por transferencia','income','in','transfer',10000,'Esterly Ortiz Serminio'],
+  ['N26','Has recibido 250,00 € de Esterly Ortiz Serminio por transferencia','income','in','transfer',25000,'Esterly Ortiz Serminio'],
+  ['N26','ha recibido tu Bizum de 0,50 €','expense','out','bizum',50,'Bizum enviado'],
+  ['Sabadell','Has recibido un Bizum de 0,50 EUR de Esterly O.S. por Prueba.','income','in','bizum',50,'Bizum de Esterly O.S.'],
+ ];
+ for(const [app,texto,kind,direction,channel,amountCents,merchant] of cases)assert.deepEqual(parseNotification({app,titulo:'',subtitulo:'',texto}),{kind,direction,channel,amountCents,merchant,bank:app},texto);
+ assert.equal(parseNotification({app:'Wallet',titulo:'Ryanair Check-In',subtitulo:'',texto:'257,86 €'}),null);
+ assert.equal(parseNotification({app:'Wallet',titulo:'Dia',subtitulo:'',texto:'2,27 €'}),null);
+ assert.match(aviso('expense',50,'Bizum enviado'),/^Gasto · −0,50 €/);
+ assert.match(aviso('income',12900,'Bizum de IVAN M.F.'),/^Entrada · \+129,00 €/);
 });

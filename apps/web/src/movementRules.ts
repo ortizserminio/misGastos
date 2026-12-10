@@ -6,8 +6,9 @@ const account=(data:Data,name:string)=>own(data).find(a=>a.alias.toLowerCase()==
 const counterpart=(t:Transaction)=>t.merchant.replace(/^(?:Bizum\s+(?:a|de)|Transferencia\s+(?:a|de))\s+/i,'').trim();
 export function internalSignals(t:Transaction,data:Data){
  if(t.channel!=='transfer')return {count:0,other:undefined as string|undefined,pair:undefined as Transaction|undefined};
- const name=words(counterpart(t)),names=[data.profile.ownerName,...(data.profile.ownerVariants??[])].filter(Boolean).map(words);
- const byName=!!name&&names.includes(name);
+ const name=words(counterpart(t)),variants=[data.profile.ownerName,...(data.profile.ownerVariants??[])].filter(Boolean),names=variants.map(words);
+ const abbreviated=variants.some(v=>{const parts=normalizeCounterparty(v).split(' ').filter(Boolean),candidate=normalizeCounterparty(counterpart(t)).split(' ').filter(Boolean);return parts.length>=3&&candidate.length===parts.length&&candidate[0]===parts[0]&&candidate.slice(1).every((p,i)=>p===parts[i+1][0]);});
+ const byName=!!name&&(names.includes(name)||abbreviated);
  const iban=(t.rawText??'').replace(/\s/g,'').toUpperCase(),last4=iban.match(/(?:[A-Z]{2}\d{2}[A-Z0-9]{10,30}|\b\d{4}\b)/)?.[0].slice(-4);
  const byIban=!!last4&&own(data).some(a=>a.ibanLast4.toUpperCase()===last4&&a.alias!==t.bank);
  const other=own(data).find(a=>a.ibanLast4&&a.ibanLast4.toUpperCase()===last4&&a.alias!==t.bank)?.alias;
