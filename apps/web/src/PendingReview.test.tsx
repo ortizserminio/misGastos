@@ -1,0 +1,20 @@
+// @vitest-environment jsdom
+import {it,expect,vi} from 'vitest';
+import {render,screen,fireEvent,within} from '@testing-library/react';
+import PendingReview from './PendingReview';
+import type {Transaction} from './domain';
+
+const pending=(id:string,date:string,amountCents:number):Transaction=>({id,type:'expense',amountCents,merchant:id,bank:'N26',category:'Otros',date,source:'shortcut',pending:true});
+
+it('shows only the selected day and confirms its eligible notices together',()=>{
+ const onConfirm=vi.fn();
+ render(<PendingReview items={[pending('A','2026-12-09',100),pending('B','2026-12-09',200),pending('C','2026-12-10',300)]} accounts={['N26']} categories={['Otros']} onConfirm={onConfirm} onDelete={()=>{}} onBack={()=>{}}/>);
+ expect(screen.getByText('C')).toBeTruthy();
+ const days=screen.getByRole('group',{name:'Días de la semana'});
+ fireEvent.click(within(days).getByRole('button',{name:/Miércoles 9 de diciembre/}));
+ expect(screen.getByText('A')).toBeTruthy();expect(screen.getByText('B')).toBeTruthy();expect(screen.queryByText('C')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Confirmar los 2 del día 9'}));
+ expect(onConfirm).toHaveBeenCalledTimes(2);
+ expect(onConfirm.mock.calls.map(([t])=>t.id)).toEqual(['A','B']);
+ expect(onConfirm.mock.calls.every(([t])=>t.pending===undefined&&t.status==='confirmed')).toBe(true);
+});

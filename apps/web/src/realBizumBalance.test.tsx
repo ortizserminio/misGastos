@@ -15,13 +15,15 @@ it('a real sent Bizum reduces N26 by 50 cents only after review with deduction e
  expect(accountBalance(asset,[pending])).toBe(2043);
  let confirmed:Transaction|undefined;
  const view=render(<PendingReview items={[pending]} accounts={['N26']} categories={['Otros']} onConfirm={t=>{confirmed=t;}} onDelete={()=>{}} onBack={()=>{}}/>);
- expect(screen.getByText(/Gasto · Bizum enviado/)).toBeTruthy();
+ expect(screen.getByText('Bizum enviado')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:/Gasto · Bizum.*Bizum enviado/i}));
  fireEvent.click(screen.getByRole('button',{name:'Confirmar'}));
  expect(confirmed).toMatchObject({type:'expense',direction:'out',amountCents:50,bank:'N26',status:'confirmed'});
  expect(accountBalance(asset,[confirmed!])).toBe(1993);
  cleanup();
  confirmed=undefined;
  render(<PendingReview items={[pending]} accounts={['N26']} categories={['Otros']} onConfirm={t=>{confirmed=t;}} onDelete={()=>{}} onBack={()=>{}}/>);
+ fireEvent.click(screen.getByRole('button',{name:/Gasto · Bizum.*Bizum enviado/i}));
  fireEvent.click(screen.getByRole('checkbox'));
  fireEvent.click(screen.getByRole('button',{name:'Confirmar'}));
  expect((confirmed as Transaction|undefined)?.skipBalance).toBe(true);

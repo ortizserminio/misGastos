@@ -1,30 +1,28 @@
-import {useLayoutEffect,useRef} from 'react';
+﻿import {useLayoutEffect,useRef} from 'react';
 import {type Transaction,dayAmount,money,today} from './domain';
 
-export default function DayStrip({month,items,selected,onSelect}:{month:string;items:Transaction[];selected:string;onSelect:(date:string)=>void}){
- const strip=useRef<HTMLDivElement>(null);
- const current=today();
+export default function DayStrip({month,items,selected,onSelect,review=false}:{month:string;items:Transaction[];selected:string;onSelect:(date:string)=>void;review?:boolean}){
+ const strip=useRef<HTMLDivElement>(null),current=today();
  const [year,m]=month.split('-').map(Number);
- const days=new Date(year,m,0).getDate();
  const totals=new Map<string,number>();
- for(const item of items)if(item.type==='expense'&&item.date.startsWith(month))totals.set(item.date,(totals.get(item.date)??0)+item.amountCents);
+ for(const item of items)if(review||item.type==='expense'&&item.date.startsWith(month))totals.set(item.date,(totals.get(item.date)??0)+item.amountCents);
+ const anchor=review?(items.map(item=>item.date).sort().at(-1)??current):current;
+ const earliest=review?(items.map(item=>item.date).sort()[0]??anchor):anchor;
+ const start=new Date(`${earliest}T12:00:00`);start.setDate(start.getDate()-(start.getDay()+6)%7-28);
+ const end=new Date(`${anchor}T12:00:00`);end.setDate(end.getDate()+35);
+ const reviewDays=Math.round((end.getTime()-start.getTime())/86400000)+1;
+ const dates=review?Array.from({length:reviewDays},(_,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}):Array.from({length:new Date(year,m,0).getDate()},(_,i)=>`${month}-${String(i+1).padStart(2,'0')}`);
  useLayoutEffect(()=>{
   const container=strip.current;if(!container)return;
-  // Opens on the current week, Monday to Sunday; other months start on day 1.
-  let target=0;
-  if(current.startsWith(month)){
-   const day=Number(current.slice(8,10)),monday=Math.max(1,day-(new Date(year,m-1,day).getDay()+6)%7);
-   const first=container.children[0] as HTMLElement|undefined,card=container.children[monday-1] as HTMLElement|undefined;
-   // offsetLeft stays in the strip's own units, unaffected by the page zoom.
-   if(first&&card)target=card.offsetLeft-first.offsetLeft;
-  }
-  container.scrollLeft=target;
- },[month,current]);
- return <div ref={strip} className="day-strip" role="group" aria-label="Días del mes">{Array.from({length:days},(_,index)=>{
-  const day=index+1,date=`${month}-${String(day).padStart(2,'0')}`;
-  const weekday=new Date(year,m-1,day).getDay();
-  const amount=totals.get(date)??0;
-  const fullDay=new Date(year,m-1,day).toLocaleDateString('es-ES',{weekday:'long'});
-  return <button key={date} type="button" className={`day-strip-card${date===current?' is-today':''}${date>current?' is-future':''}${selected===date?' is-selected':''}`} data-today={date===current} aria-label={`${fullDay[0].toUpperCase()+fullDay.slice(1)} ${day} de ${new Date(year,m-1,day).toLocaleDateString('es-ES',{month:'long'})}: ${money(amount)}`} aria-pressed={selected===date} onClick={()=>onSelect(date)}><span className="day-strip-weekday">{'DLMXJVS'[weekday]}</span><strong>{day}</strong><span className="day-strip-amount">{amount?dayAmount(amount):'·'}</span></button>;
+  let index=0;
+  if(review){index=dates.indexOf(selected)-(new Date(`${selected}T12:00:00`).getDay()+6)%7;}
+  else if(current.startsWith(month)){const day=Number(current.slice(8,10));index=day-1-(new Date(year,m-1,day).getDay()+6)%7;}
+  const first=container.children[0] as HTMLElement|undefined,card=container.children[Math.max(0,index)] as HTMLElement|undefined;
+  if(first&&card)container.scrollLeft=card.offsetLeft-first.offsetLeft;
+ },[month,current,review,review?anchor:'']);
+ return <div ref={strip} className="day-strip" role="group" aria-label={review?'Días de la semana':'Días del mes'}>{dates.map(date=>{
+  const d=new Date(`${date}T12:00:00`),day=d.getDate(),amount=totals.get(date)??0;
+  const fullDay=d.toLocaleDateString('es-ES',{weekday:'long'});
+  return <button key={date} type="button" className={`day-strip-card${date===current?' is-today':''}${date>current?' is-future':''}${selected===date?' is-selected':''}${review&&amount?' has-pending':''}`} data-today={date===current} aria-label={`${fullDay[0].toUpperCase()+fullDay.slice(1)} ${day} de ${d.toLocaleDateString('es-ES',{month:'long'})}: ${money(amount)}`} aria-pressed={selected===date} onClick={()=>onSelect(date)}><span className="day-strip-weekday">{'DLMXJVS'[d.getDay()]}</span><strong>{day}</strong><span className="day-strip-amount">{amount?dayAmount(amount):'·'}</span></button>;
  })}</div>;
 }
