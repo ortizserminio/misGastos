@@ -115,7 +115,7 @@ test('shortcut ignores notifications without movements', async () => {
 });
 
 test('shortcut ignores an expense already received from the other origin', async () => {
-  mockFetch([['rest/v1/shortcut_tokens', () => [200, [{ user_id: 'u1' }]]], ['rest/v1/shortcut_events?', path => [200, path.includes('origin=neq.') ? [{ event_id: 'other' }] : []]]]);
+  mockFetch([['rest/v1/shortcut_tokens', () => [200, [{ user_id: 'u1' }]]], ['rest/v1/shortcut_events?', path => [200, path.includes('origin=neq.') ? [{ event_id: 'other', merchant: event.comercio, bank: event.banco, occurred_at: event.fecha + 'T12:00:00Z' }] : []]]]);
   const res = response(); await shortcut(shortcutRequest(`Bearer ${token}`), res);
   assert.equal(res.statusCode, 200); assert.equal(res.body.duplicate, true);
 });

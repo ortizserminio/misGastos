@@ -1,4 +1,4 @@
-import {type Data,type Transaction,TRANSFER} from '../domain';
+import {type Data,type Transaction,TRANSFER,sameMovement,dedupeHash} from '../domain';
 import {type ParsedStatement,type ImportRow} from './common';
 import {classify,EXTERNAL} from './classify';
 import {tidyMerchant} from '../merchants';
@@ -29,7 +29,9 @@ export function applyReview(rows:ReviewRow[],data:Data,account:string){
    const p=findPair(data.transactions,{amountCents,from,to,date:r.row.date,externalId:r.row.externalId},used);
    if(p){used.add(p.id);transactions=transactions.map(t=>t.id===p.id?{...t,bank:from,toAccount:to,pairedExternalId:r.row.externalId}:t);paired++;continue;}
   }
-  created.push({id:crypto.randomUUID(),type:r.type,amountCents,merchant:r.merchant,bank:r.type==='transfer'?from:account,...(r.type==='transfer'?{toAccount:to}:{}),category:r.type==='transfer'?TRANSFER:r.category,date:r.row.date,...(r.row.time?{time:r.row.time}:{}),source:'import',externalId:r.row.externalId});
+  const item:Transaction={id:crypto.randomUUID(),type:r.type,amountCents,merchant:r.merchant,bank:r.type==='transfer'?from:account,...(r.type==='transfer'?{toAccount:to}:{}),category:r.type==='transfer'?TRANSFER:r.category,date:r.row.date,...(r.row.time?{time:r.row.time}:{}),source:'import',externalId:r.row.externalId,direction:r.row.amountCents<0?'out':'in',status:'confirmed',rawText:r.row.description.slice(0,4000),parser:'rules:statement'};
+  const existing=transactions.find(t=>sameMovement(t,item));if(existing){transactions=transactions.map(t=>t.id===existing.id?{...t,status:'confirmed',pending:false,dedupeHash:dedupeHash(t),...(t.rawText?{}:{rawText:item.rawText}),...(t.parser?{}:{parser:item.parser})}:t);continue;}
+  created.push({...item,dedupeHash:dedupeHash(item)});
  }
  // Statements listed oldest first are reversed so, within a day, the later movement is stored (and shown) first.
  if(rows.length>1&&rows[0].row.date<rows[rows.length-1].row.date)created.reverse();

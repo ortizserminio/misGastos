@@ -120,6 +120,10 @@ grant select, insert, update on public.chat_usage to service_role;
 
 alter table public.shortcut_events add column if not exists kind text not null default 'expense';
 alter table public.shortcut_events add column if not exists origin text not null default 'wallet';
+alter table public.shortcut_events add column if not exists direction text;
+alter table public.shortcut_events add column if not exists channel text;
+alter table public.shortcut_events add column if not exists raw_text text;
+alter table public.shortcut_events add column if not exists parser text;
 do $$ begin
   if not exists (select 1 from pg_constraint where conrelid = 'public.shortcut_events'::regclass and conname = 'shortcut_events_kind_check') then
     alter table public.shortcut_events add constraint shortcut_events_kind_check check (kind in ('expense','income'));

@@ -50,7 +50,7 @@ export function input(body) {
   return { amountCents, merchant, bank, card, eventId, date };
 }
 function transaction(row) {
-  return { id: row.event_id, type: row.kind === 'income' ? 'income' : 'expense', amountCents: row.amount_cents, merchant: row.merchant, bank: row.bank ?? '', category: 'Otros', date: row.occurred_at.slice(0, 10), source: 'shortcut', externalId: row.event_id };
+  return { id: row.event_id, type: row.kind === 'income' ? 'income' : 'expense', amountCents: row.amount_cents, merchant: row.merchant, bank: row.bank ?? '', category: 'Otros', date: row.occurred_at.slice(0, 10), source: 'shortcut', externalId: row.event_id, direction: row.direction ?? (row.kind === 'income' ? 'in' : 'out'), channel: row.channel ?? 'other', status: 'provisional', ...(row.raw_text ? { rawText: row.raw_text } : {}), ...(row.parser ? { parser: row.parser } : {}) };
 }
 
 // Bank push notifications (any bank, Spanish or English) read by the iOS 27 "notification" automation.
@@ -93,7 +93,8 @@ export function parseNotification({ app, titulo, subtitulo, texto }) {
   const appName=optional(clean(app),100);
   const bank = appName && /\p{L}/u.test(appName) ? appName : knownBanks.find(name=>new RegExp(`(?<![\\p{L}\\p{N}])${name}(?![\\p{L}\\p{N}])`,'iu').test(text)) ?? 'Banco', who = counterpart(text, amount, income, bank);
   const merchant = /bizum/i.test(text) ? (who ? `Bizum ${income ? 'de' : 'a'} ${who}` : `Bizum ${income ? 'recibido' : 'enviado'}`) : who ?? (/transferencia|transfer/i.test(text) ? `Transferencia ${income ? 'recibida' : 'enviada'}` : bank);
-  return { kind: income ? 'income' : 'expense', amountCents, merchant: optional(merchant, 200) ?? bank, bank };
+  const channel = /bizum/i.test(text) ? 'bizum' : /apple pay/i.test(text) ? 'apple_pay' : /transferencia|transfer/i.test(text) ? 'transfer' : /retirada|reintegro|cajero|withdraw/i.test(text) ? 'cash' : /domiciliaci[oó]n|recibo/i.test(text) ? 'direct_debit' : /tarjeta|pago|pagad|compra|paid|purchase/i.test(text) ? 'card' : 'other';
+  return { kind: income ? 'income' : 'expense', direction: income ? 'in' : 'out', channel, amountCents, merchant: optional(merchant, 200) ?? bank, bank };
 }
 // One short sentence the shortcut (or a push) can show as is: "−0,50 € en Moneynet S".
 const euros = c => `${Math.floor(c / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${String(c % 100).padStart(2, '0')} €`;
@@ -114,21 +115,22 @@ export default async function handler(req, res) {
       if (blank(body?.importe) && !hasNotificationText && !notification) return json(res, 200, { ok: true, ignored: true, message: 'No ha llegado ningún pago: no se ha apuntado nada.', aviso: '' });
       const parsed = notification ? parseNotification(body) : null;
       if (notification && !parsed) return json(res, 200, { ok: true, ignored: true, message: 'Notificación sin movimiento: no se ha apuntado nada.', aviso: '' });
-      const value = notification ? { ...parsed, card: null, date: isoDate(), eventId: optional(body.idEvento, 128) ?? `auto-${createHash('sha256').update(`${body.app ?? ''}|${body.titulo ?? ''}|${body.subtitulo ?? ''}|${body.texto ?? ''}|${new Date().toISOString().slice(0, 16)}`).digest('hex').slice(0, 32)}` } : { ...input(body), kind: 'expense' };
+      const value = notification ? { ...parsed, card: null, date: isoDate(body.fecha), rawText: [body.titulo,body.subtitulo,body.texto].filter(Boolean).join('. ').slice(0,4000), parser: `rules:${String(parsed.bank).toLowerCase().replace(/\s+/g,'_')}`, eventId: optional(body.idEvento, 128) ?? `auto-${createHash('sha256').update(`${body.app ?? ''}|${body.titulo ?? ''}|${body.subtitulo ?? ''}|${body.texto ?? ''}|${new Date().toISOString().slice(0, 16)}`).digest('hex').slice(0, 32)}` } : { ...input(body), kind: 'expense', direction: 'out', channel: 'apple_pay', parser: 'rules:wallet' };
       const existing = await supabase(`rest/v1/shortcut_events?event_id=eq.${encodeURIComponent(value.eventId)}&user_id=eq.${userId}&select=*`);
       if (existing.length) {
         const row = existing[0];
         if (row.amount_cents !== value.amountCents || row.merchant !== value.merchant) throw new ApiError(409, 'idempotency_conflict', 'Este idEvento ya se usó con otro pago. Usa un idEvento con segundos (por ejemplo la fecha con formato ISO 8601) o quítalo.');
         return json(res, 200, { ok: true, message: 'Este pago ya estaba registrado.', aviso: 'Ya estaba apuntado', transaction: transaction(row), duplicate: true });
       }
-      // An Apple Pay payment arrives twice: from Wallet at once and from the bank's notification, maybe hours later without coverage.
+      // Wallet and bank alerts can describe the same payment; compare account and counterpart too.
       if (value.kind === 'expense') {
         const since = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
-        const other = await supabase(`rest/v1/shortcut_events?user_id=eq.${userId}&amount_cents=eq.${value.amountCents}&kind=eq.expense&origin=neq.${notification ? 'notificacion' : 'wallet'}&created_at=gte.${encodeURIComponent(since)}&select=event_id&limit=1`);
-        if (other.length) return json(res, 200, { ok: true, duplicate: true, message: 'Este pago ya había llegado por otra vía.', aviso: 'Ya estaba apuntado' });
+        const other = await supabase(`rest/v1/shortcut_events?user_id=eq.${userId}&amount_cents=eq.${value.amountCents}&kind=eq.expense&origin=neq.${notification ? 'notificacion' : 'wallet'}&created_at=gte.${encodeURIComponent(since)}&select=event_id,merchant,bank,occurred_at`);
+        const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(?:bizum|de|a)\b/g, ' ').replace(/[^a-z0-9]/g, '');
+        if (other.some(row => row.occurred_at?.slice(0,10) === value.date && norm(row.merchant) === norm(value.merchant) && norm(row.bank) === norm(value.bank ?? value.card))) return json(res, 200, { ok: true, duplicate: true, message: 'Este pago ya había llegado por otra vía.', aviso: 'Ya estaba apuntado' });
       }
       const bank = value.bank ?? value.card ?? 'Apple Pay';
-      const rows = await supabase('rest/v1/shortcut_events', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ event_id: value.eventId, user_id: userId, amount_cents: value.amountCents, merchant: value.merchant, bank, card: value.card, kind: value.kind, origin: notification ? 'notificacion' : 'wallet', occurred_at: `${value.date}T12:00:00Z` }) });
+      const rows = await supabase('rest/v1/shortcut_events', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ event_id: value.eventId, user_id: userId, amount_cents: value.amountCents, merchant: value.merchant, bank, card: value.card, kind: value.kind, direction: value.direction, channel: value.channel, raw_text: value.rawText ?? null, parser: value.parser, origin: notification ? 'notificacion' : 'wallet', occurred_at: `${value.date}T12:00:00Z` }) });
       const notice = aviso(value.kind, value.amountCents, value.merchant);
       // iOS already shows the app name above every notification, so the title carries the payment itself.
       const push = await sendPush(userId, { title: notice.replace(/ · por revisar$/, ''), body: 'Por revisar · toca para confirmarlo', url: '/?ver=revisar', tag: value.eventId });
