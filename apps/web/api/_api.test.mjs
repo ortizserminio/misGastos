@@ -73,7 +73,7 @@ test('shortcut stores the event for the token owner', async () => {
   assert.ok(calls[1].path.includes('user_id=eq.u1'));
   assert.equal(calls[3].body.user_id, 'u1');
   assert.equal(res.body.transaction.amountCents, 1234);
-  assert.match(res.body.aviso, /^−12,34 € en .+ · por revisar$/);
+  assert.match(res.body.aviso, /^Gasto · −12,34 € · .+ · por revisar$/);
   assert.equal(res.body.push, 0);
 });
 
@@ -104,7 +104,7 @@ test('shortcut stores a bank notification as income with its bank and origin', a
   const saved = calls.at(-1).body;
   assert.deepEqual([saved.kind, saved.origin, saved.bank, saved.amount_cents, saved.merchant], ['income', 'notificacion', 'BBVA', 2000, 'Bizum de Juan']);
   assert.equal(res.body.transaction.type, 'income');
-  assert.equal(res.body.aviso, '+20,00 € de Bizum de Juan · por revisar');
+  assert.equal(res.body.aviso, 'Entrada · +20,00 € · Bizum de Juan · por revisar');
   assert.ok(!calls.some(c => c.path.includes('origin=neq.')), 'income is never treated as a duplicate');
 });
 
@@ -115,9 +115,14 @@ test('shortcut ignores notifications without movements', async () => {
 });
 
 test('shortcut ignores an expense already received from the other origin', async () => {
-  mockFetch([['rest/v1/shortcut_tokens', () => [200, [{ user_id: 'u1' }]]], ['rest/v1/shortcut_events?', path => [200, path.includes('origin=neq.') ? [{ event_id: 'other' }] : []]]]);
+  mockFetch([['rest/v1/shortcut_tokens', () => [200, [{ user_id: 'u1' }]]], ['rest/v1/shortcut_events?', path => [200, path.includes('origin=neq.') ? [{ event_id: 'other', merchant: event.comercio, bank: event.banco, occurred_at: event.fecha + 'T12:00:00Z' }] : []]]]);
   const res = response(); await shortcut(shortcutRequest(`Bearer ${token}`), res);
   assert.equal(res.statusCode, 200); assert.equal(res.body.duplicate, true);
+});
+test('Wallet Ryanair Check-In does not duplicate the matching N26 Ryanair payment',async()=>{
+ mockFetch([['rest/v1/shortcut_tokens',()=>[200,[{user_id:'u1'}]]],['rest/v1/shortcut_events?',path=>[200,path.includes('origin=neq.')?[{event_id:'bank-ryanair',merchant:'Ryanair',bank:'N26',occurred_at:'2026-12-09T12:00:00Z'}]:[]]]]);
+ const res=response();await shortcut(shortcutRequest(`Bearer ${token}`,{importe:'257,86 €',comercio:'Ryanair Check-In',banco:'N26 Visa',fecha:'2026-12-09',idEvento:'wallet-ryanair'}),res);
+ assert.equal(res.statusCode,200);assert.equal(res.body.duplicate,true);
 });
 
 test('shortcut does not duplicate a repeated event of the same user', async () => {

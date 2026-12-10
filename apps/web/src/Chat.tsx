@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {ArrowDownLeft,ArrowLeftRight,ArrowUp,ArrowUpRight,Check,MessageCircle,SquarePen,X} from 'lucide-react';
+import {ArrowDownLeft,ArrowLeftRight,ArrowUp,ArrowUpRight,Check,MessageCircle,SquarePen,X} from './icons';
 import {money,TRANSFER,validTransaction,type Transaction} from './domain';
 import './chat.css';
 

@@ -1,5 +1,5 @@
 import {lazy,Suspense,useEffect,useMemo,useState} from 'react';
-import {ArrowLeft,List,Map,Navigation} from 'lucide-react';
+import {ArrowLeft,List,Map,Navigation} from './icons';
 import {FUELS,parseStations,sortStations,distanceKm,nearestProvince,type Point,type Station} from './fuel';
 import './settings.css';
 import './gasolineras.css';

@@ -1,5 +1,5 @@
 import type {CSSProperties} from 'react';
-import {Check,CreditCard} from 'lucide-react';
+import {Check,CreditCard} from './icons';
 import {money,type Transaction} from './domain';
 import {type Asset,accountBalance} from './assets';
 import {contrast} from './Patrimonio';

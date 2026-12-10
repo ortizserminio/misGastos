@@ -92,7 +92,8 @@ export function budgetSummary(data:Data,month:string):BudgetSummary{
   const plan=planForMonth(data,month);
   const actual=data.transactions.filter(item=>item.date.startsWith(month));
   const expenses=actual.filter(item=>item.type==='expense');
-  const actualSpendCents=expenses.reduce((sum,item)=>sum+item.amountCents,0);
+  const refunds=actual.filter(item=>item.type==='refund'&&item.linkedTo&&data.transactions.some(t=>t.id===item.linkedTo&&t.type==='expense'));
+  const actualSpendCents=expenses.reduce((sum,item)=>sum+item.amountCents,0)-refunds.reduce((sum,item)=>sum+item.amountCents,0);
   const actualIncomeCents=actual.filter(item=>item.type==='income').reduce((sum,item)=>sum+item.amountCents,0);
   const fixedExpenseMonthlyCents=monthlyRecurring(data.planning.recurrents.filter(item=>item.kind==='expense'));
   const fixedInvestmentMonthlyCents=monthlyRecurring(data.planning.recurrents.filter(item=>item.kind==='investment'));
@@ -101,6 +102,7 @@ export function budgetSummary(data:Data,month:string):BudgetSummary{
   const plannedSavingsCents=goalQuotaCents+plan.unassignedSavingsCents;
   const spent:Record<string,number>=Object.create(null);
   for(const item of expenses)spent[item.category]=(spent[item.category]??0)+item.amountCents;
+  for(const item of refunds)spent[item.category]=(spent[item.category]??0)-item.amountCents;
   const names=new Set([...Object.keys(plan.categoryLimits),...Object.keys(spent)]);
   const known=new Set(data.categories.map(item=>item.name));
   const categories=[...names].map(category=>{const limitCents=Object.hasOwn(plan.categoryLimits,category)?plan.categoryLimits[category]:0;const actualCents=spent[category]??0;return {category,limitCents,actualCents,remainingCents:limitCents-actualCents,orphaned:!known.has(category)};});

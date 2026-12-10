@@ -35,7 +35,7 @@ test('one shortcut routes Wallet, bank notifications and empty payloads', async 
     assert.equal(wallet.code,201);assert.equal(inserted[0].origin,'wallet');assert.equal(inserted[0].merchant,'Mercadona');assert.equal(inserted[0].bank,'N26 Visa');
     const notification=await send({importe:' ',comercio:'',tarjeta:'',banco:'',app:'BBVA',titulo:'Pago con tarjeta',subtitulo:'',texto:'Has pagado 12,50 € en MERCADONA'});
     assert.equal(notification.code,201);assert.equal(inserted[1].origin,'notificacion');assert.equal(inserted[1].bank,'BBVA');assert.equal(inserted[1].merchant,'MERCADONA');
-    assert.deepEqual(parseNotification({app:'BBVA',titulo:'Pago con tarjeta',subtitulo:'',texto:'Has pagado 12,50 € en MERCADONA'}),{kind:'expense',amountCents:1250,merchant:'MERCADONA',bank:'BBVA'});
+    assert.deepEqual(parseNotification({app:'BBVA',titulo:'Pago con tarjeta',subtitulo:'',texto:'Has pagado 12,50 € en MERCADONA'}),{kind:'expense',direction:'out',channel:'card',amountCents:1250,merchant:'MERCADONA',bank:'BBVA'});
     const empty=await send({importe:' ',comercio:' ',tarjeta:' ',banco:' ',app:' ',titulo:' ',subtitulo:' ',texto:' '});
     assert.equal(empty.code,200);assert.equal(empty.body.ignored,true);assert.equal(inserted.length,2);
     const oldWallet=await send({importe:'3,20 €',comercio:'Tienda antigua'});
@@ -67,9 +67,9 @@ test('only the amount is required; the rest has safe defaults', () => {
 });
 test('reads bank movements and ignores informational notifications', () => {
   const parse = (texto, titulo = '') => parseNotification({ app: 'N26', titulo, subtitulo: '', texto });
-  assert.deepEqual(parse('Has pagado 23,40 € en MERCADONA'), { kind: 'expense', amountCents: 2340, merchant: 'MERCADONA', bank: 'N26' });
+  assert.deepEqual(parse('Has pagado 23,40 € en MERCADONA'), { kind: 'expense', direction: 'out', channel: 'card', amountCents: 2340, merchant: 'MERCADONA', bank: 'N26' });
   assert.equal(parse('-12,99 € Vinted', 'Pago con tarjeta')?.amountCents, 1299);
-  assert.deepEqual(parse('Has recibido un Bizum de 20,00 € de Juan'), { kind: 'income', amountCents: 2000, merchant: 'Bizum de Juan', bank: 'N26' });
+  assert.deepEqual(parse('Has recibido un Bizum de 20,00 € de Juan'), { kind: 'income', direction: 'in', channel: 'bizum', amountCents: 2000, merchant: 'Bizum de Juan', bank: 'N26' });
   assert.equal(parse('+150,00 € Transferencia recibida')?.kind, 'income');
   assert.equal(parse('Tu código de verificación es 123456'), null);
   assert.equal(parse('Tu saldo disponible es 1.234,56 €'), null);
@@ -95,13 +95,50 @@ test('reads notifications from any bank', () => {
     ['CaixaBank', 'Wallapop', '-7,00 €', 'expense', 700, 'Wallapop'],
     ['Santander', '', 'Se ha realizado una compra de 30,00 EUR en LEROY MERLIN con tu tarjeta', 'expense', 3000, 'LEROY MERLIN'],
     ['ING', '', 'Devolución de 15,99 € de AMAZON', 'income', 1599, 'AMAZON'],
+    // "a tu Bizum" / "por Bizum" talk about the channel, not who is on the other side.
+    ['BBVA', 'Bizum', 'Has enviado 15,00 € a tu Bizum', 'expense', 1500, 'Bizum enviado'],
+    ['N26', '', 'Has recibido 15,00 € de Juan Pérez por Bizum', 'income', 1500, 'Bizum de Juan Pérez'],
+    ['BBVA', 'Bizum', 'Has enviado 15,00 € por Bizum a Ana', 'expense', 1500, 'Bizum a Ana'],
+    ['BBVA', '', 'Has recibido 40,00 € en tu cuenta de LUIS GARCIA', 'income', 4000, 'LUIS GARCIA'],
   ];
-  for (const [app, titulo, texto, kind, amountCents, merchant] of cases) assert.deepEqual(p(app, texto, titulo), { kind, amountCents, merchant, bank: app }, `${app}: ${texto}`);
+  for (const [app, titulo, texto, kind, amountCents, merchant] of cases) assert.deepEqual(p(app, texto, titulo), { kind, direction: kind === 'income' ? 'in' : 'out', channel: /bizum/i.test(`${titulo} ${texto}`) ? 'bizum' : /transferencia/i.test(`${titulo} ${texto}`) ? 'transfer' : /retirada|cajero/i.test(`${titulo} ${texto}`) ? 'cash' : /recibo/i.test(`${titulo} ${texto}`) ? 'direct_debit' : /tarjeta|pago|pagad|compra|paid|purchase/i.test(`${titulo} ${texto}`) ? 'card' : 'other', amountCents, merchant, bank: app }, `${app}: ${texto}`);
   // Mentions money but nothing moved, or is the Wallet copy of a payment the Wallet shortcut already sends.
   for (const texto of ['Tu código de compra es 123456 para 20,00 €', 'Tu pago de 5,00 € en BAR ha sido rechazado', 'Orden ejecutada: compra de 2 acciones por 300,00 €', 'Saveback de 1,25 €', 'Tu saldo es 1.000,00 €', 'MNE* 95018532Moneynet_S. Elche, Alicante. 0,50 €', 'Sin importe'])
     assert.equal(p('Banco', texto), null, texto);
 });
+test('classifies card, Bizum, transfers, refunds, cash and denied operations', () => {
+ const cases=[
+  ['BBVA','Pago de 12,50 EUR en Mercadona','out','card'],
+  ['BBVA','Has enviado 15 EUR por Bizum a Juan','out','bizum'],
+  ['N26','Has recibido 15 EUR de Juan por Bizum','in','bizum'],
+  ['BBVA','Transferencia enviada de 60 EUR a Maria Lopez','out','transfer'],
+  ['N26','Transferencia recibida de 60 EUR de Ester Ortiz','in','transfer'],
+  ['Trade Republic','Devolucion de 20 EUR de Amazon','in','other'],
+  ['BBVA','Retirada en cajero de 50 EUR','out','cash'],
+ ];
+ for(const [app,texto,direction,channel] of cases){const result=parseNotification({app,titulo:'',subtitulo:'',texto});assert.equal(result?.direction,direction,texto);assert.equal(result?.channel,channel,texto);}
+ assert.equal(parseNotification({app:'BBVA',titulo:'',subtitulo:'',texto:'Operacion denegada de 12 EUR'}),null);
+});
 test('aviso is a short sentence ready to show in a notification', () => {
-  assert.equal(aviso('expense', 50, 'MNE*95018532Moneynet_S'), '−0,50 € en Moneynet S · por revisar');
-  assert.equal(aviso('income', 123456, 'Bizum de Juan'), '+1.234,56 € de Bizum de Juan · por revisar');
+  assert.equal(aviso('expense', 50, 'MNE*95018532Moneynet_S'), 'Gasto · −0,50 € · Moneynet S · por revisar');
+  assert.equal(aviso('income', 123456, 'Bizum de Juan'), 'Entrada · +1.234,56 € · Bizum de Juan · por revisar');
+});
+test('real N26, Trade Republic and Sabadell notifications preserve direction and counterpart',()=>{
+ const cases=[
+  ['N26','Tu pago de 257,86 € a Ryanair se ha procesado correctamente.','expense','out','card',25786,'Ryanair'],
+  ['N26','Acabas de recibir 129.00 € de IVAN M.F. a través de Bizum.','income','in','bizum',12900,'Bizum de IVAN M.F.'],
+  ['Trade Republic','Gastaste 2,27 € en Dia.','expense','out','card',227,'Dia'],
+  ['N26','Ivan M.F. ha recibido 250,00 € por Bizum','expense','out','bizum',25000,'Bizum a Ivan M.F.'],
+  ['N26','Ivan M.F. ha recibido tu Bizum de 250,00 €','expense','out','bizum',25000,'Bizum a Ivan M.F.'],
+  ['N26','Bizum enviado: Ivan M.F. ha recibido 250,00 €','expense','out','bizum',25000,'Bizum a Ivan M.F.'],
+  ['N26','Has recibido 100,00 € de Esterly Ortiz Serminio por transferencia','income','in','transfer',10000,'Esterly Ortiz Serminio'],
+  ['N26','Has recibido 250,00 € de Esterly Ortiz Serminio por transferencia','income','in','transfer',25000,'Esterly Ortiz Serminio'],
+  ['N26','ha recibido tu Bizum de 0,50 €','expense','out','bizum',50,'Bizum enviado'],
+  ['Sabadell','Has recibido un Bizum de 0,50 EUR de Esterly O.S. por Prueba.','income','in','bizum',50,'Bizum de Esterly O.S.'],
+ ];
+ for(const [app,texto,kind,direction,channel,amountCents,merchant] of cases)assert.deepEqual(parseNotification({app,titulo:'',subtitulo:'',texto}),{kind,direction,channel,amountCents,merchant,bank:app},texto);
+ assert.equal(parseNotification({app:'Wallet',titulo:'Ryanair Check-In',subtitulo:'',texto:'257,86 €'}),null);
+ assert.equal(parseNotification({app:'Wallet',titulo:'Dia',subtitulo:'',texto:'2,27 €'}),null);
+ assert.match(aviso('expense',50,'Bizum enviado'),/^Gasto · −0,50 €/);
+ assert.match(aviso('income',12900,'Bizum de IVAN M.F.'),/^Entrada · \+129,00 €/);
 });

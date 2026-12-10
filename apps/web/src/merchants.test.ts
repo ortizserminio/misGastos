@@ -1,5 +1,6 @@
 import {it,expect} from 'vitest';
 import {tidyMerchant,tidyTransaction,tidyData} from './merchants';
+import {colors,legacyColors} from './domain';
 import {emptyData,type Transaction} from './domain';
 const cats=emptyData().categories.map(c=>c.name);
 const tx=(merchant:string,category='Otros'):Transaction=>({id:merchant,type:'expense',amountCents:80,merchant,bank:'N26',category,date:'2026-09-23',source:'shortcut'});
@@ -20,4 +21,10 @@ it('applies the user rules before the built-in list and renames existing expense
  const d=tidyData({...emptyData(),merchantRules:rules,transactions:[tx('INTURFOOD ALTABIX'),tx('Mercadona','Alimentación')]})!;
  expect(d.transactions.map(t=>[t.merchant,t.category])).toEqual([['Cafetería campus','Restauración'],['Súper de siempre','Hogar']]);
  expect(tidyData(d)).toBeNull();
+});
+it('moves categories still on the old default colour to the new palette and keeps chosen ones',()=>{
+  const base=emptyData(),cats=base.categories.map((c,i)=>({...c,color:i===1?'#123456':legacyColors[i]}));
+  const out=tidyData({...base,categories:cats})!;
+  expect(out.categories[0].color).toBe(colors[0]);expect(out.categories[1].color).toBe('#123456');
+  expect(tidyData(out)).toBeNull();
 });

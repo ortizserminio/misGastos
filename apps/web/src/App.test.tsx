@@ -243,9 +243,10 @@ describe('personal finance workflow',()=>{
   render(<App cloud={cloud}/>);
   fireEvent.click(await screen.findByRole('button',{name:/Gastos por revisar/}));
   expect(cloud.save.mock.calls[0][0].transactions[0].pending).toBe(true);
+  fireEvent.click(screen.getByRole('button',{name:/Gasto · Aviso.*INTURFOOD ALTABIX/i}));
   fireEvent.change(screen.getByLabelText('Cuenta de INTURFOOD ALTABIX'),{target:{value:'BBVA'}});
-  fireEvent.click(screen.getByRole('button',{name:/Confirmar/}));
-  expect(screen.getByText('Todo revisado')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Confirmar'}));
+  expect(await screen.findByText('Todo revisado')).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'Volver a Gastos'}));
   expect(screen.queryByRole('button',{name:/Gastos por revisar/})).toBeNull();
   const saved=cloud.save.mock.calls.at(-1)![0].transactions.find((t:{id:string})=>t.id==='ev9');

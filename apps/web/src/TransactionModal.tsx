@@ -1,5 +1,5 @@
 import {useState,useEffect,useRef} from 'react';
-import {X,ChevronLeft,ArrowUpRight,ArrowDownLeft,Wallet,TrendingUp} from 'lucide-react';
+import {X,ChevronLeft,ArrowUpRight,ArrowDownLeft,Wallet,TrendingUp} from './icons';
 import {type Transaction,categories,parseMoney,today,validDate,nowTime,TRANSFER} from './domain';
 import {type Asset,banks} from './assets';
 import WalletStack from './WalletStack';
