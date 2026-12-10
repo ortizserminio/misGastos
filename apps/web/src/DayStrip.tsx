@@ -10,10 +10,15 @@ export default function DayStrip({month,items,selected,onSelect}:{month:string;i
  for(const item of items)if(item.type==='expense'&&item.date.startsWith(month))totals.set(item.date,(totals.get(item.date)??0)+item.amountCents);
  useLayoutEffect(()=>{
   const container=strip.current;if(!container)return;
+  // Opens on the current week, Monday to Sunday; other months start on day 1.
+  let target=0;
   if(current.startsWith(month)){
-   const card=container.querySelector<HTMLElement>('[data-today="true"]');
-   if(card)container.scrollLeft=card.offsetLeft-container.offsetLeft-(container.clientWidth-card.offsetWidth)/2;
-  }else container.scrollLeft=0;
+   const day=Number(current.slice(8,10)),monday=Math.max(1,day-(new Date(year,m-1,day).getDay()+6)%7);
+   const first=container.children[0] as HTMLElement|undefined,card=container.children[monday-1] as HTMLElement|undefined;
+   // offsetLeft stays in the strip's own units, unaffected by the page zoom.
+   if(first&&card)target=card.offsetLeft-first.offsetLeft;
+  }
+  container.scrollLeft=target;
  },[month,current]);
  return <div ref={strip} className="day-strip" role="group" aria-label="Días del mes">{Array.from({length:days},(_,index)=>{
   const day=index+1,date=`${month}-${String(day).padStart(2,'0')}`;
