@@ -19,6 +19,7 @@
     "pdfjs-dist": "^4.10.38",
     "react": "latest",
     "react-dom": "latest",
+    "read-excel-file": "^9.3.25",
     "tailwindcss": "^4.3.5",
     "vite": "latest",
     "web-push": "^4.0.0"
