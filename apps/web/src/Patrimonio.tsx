@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowLeftRight,Eye,EyeOff,Plus,Pencil,X,CreditCard,Wallet,TrendingUp,Banknote,Box,Check,Trash2,Search,Pipette} from 'lucide-react';
+import {ArrowLeft,ArrowLeftRight,Eye,EyeOff,Plus,Pencil,X,CreditCard,Wallet,TrendingUp,Banknote,Box,Check,Trash2,Search,Pipette} from './icons';
 import TransferModal from './TransferModal';
 import DateField from './DateField';
 import {MovementList} from './components';

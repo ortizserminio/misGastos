@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {ArrowLeft,Plus} from 'lucide-react';
+import {ArrowLeft,Plus} from '../icons';
 import {money,parseMoney,today,validDate,type Data} from '../domain';
 import {debtBalance,monthlyRecurring,validatePlanning,type Recurring,type Debt} from '../budget/model';
 import {Sheet} from './shared';

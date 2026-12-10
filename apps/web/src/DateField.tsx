@@ -1,4 +1,4 @@
-import {CalendarDays} from 'lucide-react';
+import {CalendarDays} from './icons';
 import {validDate} from './domain';
 import './date-field.css';
 export default function DateField({label,value,onChange,max}:{label:string;value:string;onChange:(value:string)=>void;max?:string}){

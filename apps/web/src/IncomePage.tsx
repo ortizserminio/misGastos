@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {ArrowLeft,ChevronDown,Wallet} from 'lucide-react';
+import {ArrowLeft,ChevronDown,Wallet} from './icons';
 import {type Data,type Transaction,money,today} from './domain';
 import {incomeBreakdown,incomeComparison} from './income';
 import {MonthSelector,MovementList} from './components';

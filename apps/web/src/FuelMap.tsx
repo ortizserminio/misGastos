@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {LocateFixed,Navigation,Search} from 'lucide-react';
+import {LocateFixed,Navigation,Search} from './icons';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {distanceKm,priceTier,type Point,type Station} from './fuel';

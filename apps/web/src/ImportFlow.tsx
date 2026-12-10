@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import DateField from './DateField';
-import {ArrowLeft,Upload,Check} from 'lucide-react';
+import {ArrowLeft,Upload,Check} from './icons';
 import {type Data,money,validDate,today} from './domain';
 import {type Asset,banks,parseAssetValue,cashTypes} from './assets';
 import {readStatement} from './import/detect';

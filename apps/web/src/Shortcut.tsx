@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,RefreshCw,KeyRound,Check} from 'lucide-react';
+import {ArrowLeft,RefreshCw,KeyRound,Check} from './icons';
 import {banks} from './assets';
 import {download,money,type Transaction} from './domain';
 import {atajo} from './shortcutLinks';

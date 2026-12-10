@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {ArrowLeft,Check,ChevronDown,ChevronRight,Trash2} from 'lucide-react';
+import {ArrowLeft,Check,ChevronDown,ChevronRight,Trash2} from './icons';
 import {money,type Transaction} from './domain';
 import {Toggle} from 'konsta/react';
 import './review.css';

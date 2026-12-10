@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {ArrowLeft,ChevronLeft,ChevronRight,Plus,Repeat2,Wallet,PieChart,ArrowDownLeft} from 'lucide-react';
+import {ArrowLeft,ChevronLeft,ChevronRight,Plus,Repeat2,Wallet,PieChart,ArrowDownLeft} from '../icons';
 import {money,parseMoney,shiftMonth,type Data} from '../domain';
 import {budgetSummary,historicalPlannedSavingsCents,saveMonthPlan,type IncomeItem} from '../budget/model';
 import {Sheet,parseNonnegative} from './shared';

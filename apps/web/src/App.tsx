@@ -3,7 +3,7 @@ import Gasolineras from './Gasolineras';
 import IncomePage from './IncomePage';
 import Chat from './Chat';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
-import {Wallet,MessageCircle,Plus,ChartNoAxesColumnIncreasing,Settings as SettingsIcon,ArrowUpRight,ArrowDownLeft,ChevronRight,SlidersHorizontal,PieChart,Check,Inbox,Fuel,House,Search,Ellipsis,CreditCard,Upload,Landmark} from 'lucide-react';
+import {Wallet,MessageCircle,Plus,ChartNoAxesColumnIncreasing,Settings as SettingsIcon,ArrowUpRight,ArrowDownLeft,ChevronRight,SlidersHorizontal,PieChart,Check,Inbox,Fuel,House,Search,Ellipsis,CreditCard,Upload,Landmark} from './icons';
 import {Tabbar,TabbarLink,Glass,Sheet} from 'konsta/react';
 import {type Data,type Transaction,emptyData,validateBackup,today,money,summary,demoData,mergeTransactions,byRecent} from './domain';
 import TransactionModal from './TransactionModal';

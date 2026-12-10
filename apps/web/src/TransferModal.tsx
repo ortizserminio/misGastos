@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {X,ArrowLeftRight} from 'lucide-react';
+import {X,ArrowLeftRight} from './icons';
 import {type Transaction,parseMoney,today,validDate,money,nowTime,TRANSFER} from './domain';
 import {type Asset,accountBalance,cashTypes} from './assets';
 import DateField from './DateField';

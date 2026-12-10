@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {Camera,Pencil,Check,ChevronRight,Banknote,Landmark,LayoutGrid,Zap,UploadCloud,UserRound,Info,Download,Upload,Trash2,Mail,Store,Bell,type LucideIcon} from 'lucide-react';
+import {Camera,Pencil,Check,ChevronRight,Banknote,Landmark,LayoutGrid,Zap,UploadCloud,UserRound,Info,Download,Upload,Trash2,Mail,Store,Bell,type LucideIcon} from './icons';
 import {type Data,validateBackup,download,emptyData} from './domain';
 import './settings.css';
 import {applyTheme,storedMode,saveMode,type Mode} from './theme';
@@ -45,5 +45,6 @@ export default function Settings({data,onChange,onShortcut,onPatrimonio,onCatego
   </section>
   {account&&<button className="set-logout" onClick={account.onLogout}>Cerrar sesión</button>}
   <p className="hint set-note">{account?'Tus datos se guardan en tu cuenta y solo los ves tú.':'Tus datos se guardan en este dispositivo.'} El token del atajo no se exporta.</p>
+  <p className="hint set-note">Iconos: <a href="https://github.com/480-Design/Solar-Icon-Set" target="_blank" rel="noopener">Solar</a>, de 480 Design (CC BY 4.0).</p>
  </div>;
 }

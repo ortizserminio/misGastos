@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {ArrowLeft,Plus,Trash2,Store,Sparkles} from 'lucide-react';
+import {ArrowLeft,Plus,Trash2,Store,Sparkles} from './icons';
 import {type Data,type MerchantRule} from './domain';
 import {builtInMerchants,tidyData,unknownMerchants,normalizeText} from './merchants';
 import './settings.css';
