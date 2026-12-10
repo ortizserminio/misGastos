@@ -54,3 +54,9 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:14px;backgrou
 .day-strip-card.is-future{background:transparent;box-shadow:inset 0 0 0 1px var(--color-border)}
 .day-strip-card.is-selected:not(.is-today){box-shadow:inset 0 0 0 2px var(--color-primary)}
 .day-strip-card:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
+
+/* Category badge (style A3, designed in Figma): a soft square tinted with the category colour and the icon in that colour. */
+.round-icon.cat-icon,.set-icon.cat-icon{border-radius:14px;background:color-mix(in srgb,var(--cat) 26%,var(--color-surface));color:var(--cat)}
+.cat-icon svg [stroke-width]{stroke-width:1.8}
+/* In dark mode the same colour would sink into the background: lighten the icon and keep the tint low. */
+.dark .round-icon.cat-icon,.dark .set-icon.cat-icon{background:color-mix(in srgb,var(--cat) 30%,var(--color-surface));color:color-mix(in srgb,var(--cat) 55%,#fff)}

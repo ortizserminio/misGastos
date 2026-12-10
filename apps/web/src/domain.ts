@@ -6,7 +6,10 @@ export type Profile={displayName:string;ownerName:string;avatar?:string};
 export type Data={version:3;transactions:Transaction[];accounts:string[];budgets:Record<string,number>;planning:BudgetData;assets?:Asset[];categories:Category[];profile:Profile;dismissed?:string[];merchantRules?:MerchantRule[]};
 export type MerchantRule={match:string;name:string;category:string};
 export const categories=['Alimentación','Transporte','Ocio','Hogar','Salud','Compras','Restauración','Suscripciones','Otros'];
-export const colors=['#7c3aed','#0ea5a4','#6366f1','#ca8a04','#e0527d','#a855f7','#059669','#3b82f6','#9ca3af'];
+// Matte category colours, in the same order as `categories` (designed in Figma, style A3).
+export const colors=['#4F7D3A','#2F6690','#B07A1A','#B4532A','#C0434F','#2B7A72','#C2622A','#5C5C9E','#6B6760'];
+// Former defaults: a category still on its old default colour moves to the new one.
+export const legacyColors=['#7c3aed','#0ea5a4','#6366f1','#ca8a04','#e0527d','#a855f7','#059669','#3b82f6','#9ca3af'];
 export const TRANSFER='Transferencia';
 export const defaultCategories=():Category[]=>categories.map((name,i)=>({name,color:colors[i%colors.length]}));
 export const emptyProfile=():Profile=>({displayName:'',ownerName:''});

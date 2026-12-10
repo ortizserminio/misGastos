@@ -61,11 +61,13 @@ const INCOME = /recibid|has cobrado|te (?:ha|han) (?:enviado|mandado|hecho una t
 const EXPENSE = /pagad|\bpago\b|pagaste|compra|cargo|cobrad|\bcobro\b|gastad|gastaste|retirada|reintegro|cajero|domiciliaci[oó]n|\brecibo\b|enviad|transferencia (?:realizada|emitida)|suscripci[oó]n|\bspent\b|\bpaid\b|payment|purchase|withdraw|\bsent\b/i;
 const AMOUNT = /([+\-−]\s?)?(?:(?:€|\beur\b)\s?(\d[\d.,']*\d|\d)|(\d[\d.,']*\d|\d)\s?(?:€|\beur\b|\beuros?\b))/i;
 // Where the counterpart's name ends: "… a AMAZON se ha procesado", "… en MERCADONA con tu tarjeta …1234".
-const STOP = /\s(?:se ha|se han|ha sido|han sido|fue|con (?:tu |la |su )?tarjeta|con apple pay|mediante|el d[ií]a|el \d+|a las \d+|por (?:un )?importe|desde tu|en tu cuenta|v[ií]a|on \d+|with)\b|[.;:!?…](?:\s|$)|,\s|\s[-–—|]\s|\s\(/i;
+const STOP = /\s(?:(?:por|v[ií]a|mediante|con) bizum|se ha|se han|ha sido|han sido|fue|con (?:tu |la |su )?tarjeta|con apple pay|mediante|el d[ií]a|el \d+|a las \d+|por (?:un )?importe|desde tu|en tu cuenta|v[ií]a|on \d+|with)\b|[.;:!?…](?:\s|$)|,\s|\s[-–—|]\s|\s\(/i;
 // Phrases that describe the movement rather than name who is on the other side.
 const GENERIC = /^(?:tu|tus|has|te|se|ya|you|your|nuevo|nueva|new|pagos?|compras?|cargo|cobro|transferencia|bizum|movimiento|tarjeta|ingreso|abono|devoluci[oó]n|recibid[oa]|enviad[oa]|pagad[oa]|gasto|retirada|reintegro|domiciliaci[oó]n|recibo|payment|purchase|card|spent|paid|received|sent|refund)\b/i;
 const cut = s => clean(s.search(STOP) >= 0 ? s.slice(0, s.search(STOP)) : s).replace(/[.,;:]+$/, '');
-const usable = (s, app) => !!s && s.length >= 2 && s.length <= 80 && /[\p{L}\d]/u.test(s) && (s.match(/\d/g)?.length ?? 0) <= 12 && !GENERIC.test(s) && s.toLowerCase() !== clean(app).toLowerCase() && !AMOUNT.test(s);
+// "a tu Bizum", "en tu cuenta": a leading preposition does not turn the user's own account into a counterpart.
+const bare = s => s.replace(/^(?:(?:a|al|en|de|desde|por|to|at|from|in|into)\s+)+/i, '');
+const usable = (s, app) => !!s && s.length >= 2 && s.length <= 80 && /[\p{L}\d]/u.test(s) && (s.match(/\d/g)?.length ?? 0) <= 12 && !GENERIC.test(bare(s)) && s.toLowerCase() !== clean(app).toLowerCase() && !AMOUNT.test(s);
 function counterpart(text, amount, income, app) {
   const before = text.slice(0, amount.index), after = text.slice(amount.index + amount[0].length);
   const sender = clean(text.match(/^(?:.*?\.\s)?([\p{L}][\p{L} .'-]{1,60}?)\s+te (?:ha|han) (?:enviado|mandado|hecho)/iu)?.[1] ?? '');

@@ -95,6 +95,11 @@ test('reads notifications from any bank', () => {
     ['CaixaBank', 'Wallapop', '-7,00 €', 'expense', 700, 'Wallapop'],
     ['Santander', '', 'Se ha realizado una compra de 30,00 EUR en LEROY MERLIN con tu tarjeta', 'expense', 3000, 'LEROY MERLIN'],
     ['ING', '', 'Devolución de 15,99 € de AMAZON', 'income', 1599, 'AMAZON'],
+    // "a tu Bizum" / "por Bizum" talk about the channel, not who is on the other side.
+    ['BBVA', 'Bizum', 'Has enviado 15,00 € a tu Bizum', 'expense', 1500, 'Bizum enviado'],
+    ['N26', '', 'Has recibido 15,00 € de Juan Pérez por Bizum', 'income', 1500, 'Bizum de Juan Pérez'],
+    ['BBVA', 'Bizum', 'Has enviado 15,00 € por Bizum a Ana', 'expense', 1500, 'Bizum a Ana'],
+    ['BBVA', '', 'Has recibido 40,00 € en tu cuenta de LUIS GARCIA', 'income', 4000, 'LUIS GARCIA'],
   ];
   for (const [app, titulo, texto, kind, amountCents, merchant] of cases) assert.deepEqual(p(app, texto, titulo), { kind, amountCents, merchant, bank: app }, `${app}: ${texto}`);
   // Mentions money but nothing moved, or is the Wallet copy of a payment the Wallet shortcut already sends.
