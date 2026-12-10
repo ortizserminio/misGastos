@@ -2,7 +2,7 @@
 import {it,expect,vi} from 'vitest';
 import {render,screen,fireEvent,within} from '@testing-library/react';
 import PendingReview from './PendingReview';
-import type {Transaction} from './domain';
+import {emptyData,type Transaction} from './domain';
 
 const pending=(id:string,date:string,amountCents:number):Transaction=>({id,type:'expense',amountCents,merchant:id,bank:'N26',category:'Otros',date,source:'shortcut',pending:true});
 
@@ -17,4 +17,11 @@ it('shows only the selected day and confirms its eligible notices together',()=>
  expect(onConfirm).toHaveBeenCalledTimes(2);
  expect(onConfirm.mock.calls.map(([t])=>t.id)).toEqual(['A','B']);
  expect(onConfirm.mock.calls.every(([t])=>t.pending===undefined&&t.status==='confirmed')).toBe(true);
+});
+it('excludes undecided own-account transfers from the batch',()=>{
+ const onConfirm=vi.fn(),data=emptyData();data.profile.ownerName='Ester Ortiz';
+ const doubt={...pending('Duda','2026-12-09',5000),channel:'transfer' as const,merchant:'Transferencia a Ester Ortiz'};
+ render(<PendingReview items={[pending('Gasto','2026-12-09',100),doubt]} data={data} accounts={['N26']} categories={['Otros']} onConfirm={onConfirm} onDelete={()=>{}} onBack={()=>{}}/>);
+ fireEvent.click(screen.getByRole('button',{name:'Confirmar los 1 del día 9'}));
+ expect(onConfirm).toHaveBeenCalledTimes(1);expect(onConfirm.mock.calls[0][0].id).toBe('Gasto');
 });
