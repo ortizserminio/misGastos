@@ -118,12 +118,12 @@ test('shortcut ignores notifications without movements', async () => {
 });
 
 test('shortcut ignores an expense already received from the other origin', async () => {
-  mockFetch([['rest/v1/shortcut_tokens', () => [200, [{ user_id: 'u1' }]]], ['rest/v1/shortcut_events?', path => [200, path.includes('origin=neq.') ? [{ event_id: 'other', merchant: event.comercio, bank: event.banco, occurred_at: event.fecha + 'T12:00:00Z' }] : []]]]);
+  mockFetch([['rest/v1/shortcut_tokens', () => [200, [{ user_id: 'u1' }]]], ['rest/v1/shortcut_events?', path => [200, path.includes('amount_cents=eq.') ? [{ event_id: 'other', merchant: event.comercio, bank: event.banco, occurred_at: event.fecha + 'T12:00:00Z' }] : []]]]);
   const res = response(); await shortcut(shortcutRequest(`Bearer ${token}`), res);
   assert.equal(res.statusCode, 200); assert.equal(res.body.duplicate, true);
 });
 test('Wallet Ryanair Check-In does not duplicate the matching N26 Ryanair payment',async()=>{
- mockFetch([['rest/v1/shortcut_tokens',()=>[200,[{user_id:'u1'}]]],['rest/v1/shortcut_events?',path=>[200,path.includes('origin=neq.')?[{event_id:'bank-ryanair',merchant:'Ryanair',bank:'N26',occurred_at:'2026-12-09T12:00:00Z'}]:[]]]]);
+ mockFetch([['rest/v1/shortcut_tokens',()=>[200,[{user_id:'u1'}]]],['rest/v1/shortcut_events?',path=>[200,path.includes('amount_cents=eq.')?[{event_id:'bank-ryanair',merchant:'Ryanair',bank:'N26',occurred_at:'2026-12-09T12:00:00Z'}]:[]]]]);
  const res=response();await shortcut(shortcutRequest(`Bearer ${token}`,{importe:'257,86 €',comercio:'Ryanair Check-In',banco:'N26 Visa',fecha:'2026-12-09',idEvento:'wallet-ryanair'}),res);
  assert.equal(res.statusCode,200);assert.equal(res.body.duplicate,true);
 });

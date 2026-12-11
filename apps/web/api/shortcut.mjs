@@ -57,11 +57,13 @@ function transaction(row) {
 
 // Bank push notifications (any bank, Spanish or English) read by the iOS 27 "notification" automation.
 const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+const plain = s => clean(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const CONFIRM_PAYMENT = /\b(?:confirm(?:a|ar|e|acion)\s+(?:(?:el|la|tu|una?)\s+)?(?:pago|compra)|autoriza(?:r|cion)?\s+(?:(?:el|la|tu|una?)\s+)?(?:pago|compra)|aprueba(?:r)?\s+(?:(?:el|la|tu|una?)\s+)?(?:pago|compra)|verifica(?:r)?\s+(?:(?:el|la|tu|una?)\s+)?(?:pago|compra)|introduce\s+(?:el|tu)\s+codigo|pago\s+pendiente\s+de\s+confirmar)\b/i;
 // Money is mentioned but nothing moved: security codes, declined payments, investment orders.
 const NOT_MOVEMENT = /c[oó]digo|\bcode\b|\botp\b|\bpin\b|verifica|contrase[nñ]a|password|inici[ao] (?:de )?sesi[oó]n|\blog ?in\b|rechazad|denegad|declined|fallid|no se ha podido|no hemos podido|cancelad|bloquead|\borden\b|acciones|\betfs?\b|cripto|bitcoin|plan de inversi[oó]n|savings plan|saveback|redondeo|round.?up/i;
 const INCOME = /recibid|recibir|has cobrado|te (?:ha|han) (?:enviado|mandado|hecho una transferencia|ingresado|devuelto|abonado|pagado)|ingreso|abono|abonad|devoluci[oó]n|devuelt|reembolso|n[oó]mina|intereses|dividendo|\breceived\b|\brefund|you got/i;
 const EXPENSE = /pagad|\bpago\b|pagaste|compra|cargo|cobrad|\bcobro\b|gastad|gastaste|retirada|reintegro|cajero|domiciliaci[oó]n|\brecibo\b|enviad|transferencia (?:realizada|emitida)|suscripci[oó]n|\bspent\b|\bpaid\b|payment|purchase|withdraw|\bsent\b/i;
-const AMOUNT = /([+\-−]\s?)?(?:(?:€|\beur\b)\s?(\d[\d.,']*\d|\d)|(\d[\d.,']*\d|\d)\s?(?:€|\beur\b|\beuros?\b))/i;
+const AMOUNT = /([+\-−]\s?)?(?:(?:€|\beur\b)\s?(\d[\d.,']*\d|\d)|(\d[\d.,']*\d|\d)\s?(?:€|\beur\b|\beuros?\b|\?))/i;
 // Where the counterpart's name ends: "… a AMAZON se ha procesado", "… en MERCADONA con tu tarjeta …1234".
 const STOP = /\s(?:(?:por|v[ií]a|mediante|con) (?:bizum|transferencia)|se ha|se han|ha sido|han sido|fue|con (?:tu |la |su )?tarjeta|con apple pay|mediante|el d[ií]a|el \d+|a las \d+|por (?:un )?importe|desde tu|en tu cuenta|v[ií]a|on \d+|with)\b|[.;:!?…](?:\s|$)|,\s|\s[-–—|]\s|\s\(/i;
 // Phrases that describe the movement rather than name who is on the other side.
@@ -84,7 +86,7 @@ function counterpart(text, amount, income, app) {
 }
 export function parseNotification({ app, titulo, subtitulo, texto }) {
   const text = [titulo, subtitulo, texto].map(clean).filter(Boolean).join('. ').replace(/\.\.\s/g, '. ');
-  if (!text || NOT_MOVEMENT.test(text)) return null;
+  if (!text || NOT_MOVEMENT.test(text) || CONFIRM_PAYMENT.test(plain(text))) return null;
   const amount = text.match(AMOUNT);
   if (!amount) return null;
   const sign = amount[1]?.trim(), otherReceivesBizum = /ha recibido (?:tu\s+)?(?:bizum\s+de\s+)?\d/iu.test(text) && /bizum/i.test(text), income = otherReceivesBizum ? false : sign ? sign === '+' : INCOME.test(text);
@@ -137,14 +139,27 @@ export default async function handler(req, res) {
         if (row.amount_cents !== value.amountCents || row.merchant !== value.merchant) throw new ApiError(409, 'idempotency_conflict', 'Este idEvento ya se usó con otro pago. Usa un idEvento con segundos (por ejemplo la fecha con formato ISO 8601) o quítalo.');
         return json(res, 200, { ok: true, message: 'Este pago ya estaba registrado.', aviso: 'Ya estaba apuntado', transaction: transaction(row), duplicate: true });
       }
-      // Wallet and bank alerts can describe the same payment; compare account and counterpart too.
+      // Compare recent alerts from either source for the same payment.
       if (value.kind === 'expense') {
-        const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-        const other = await supabase(`rest/v1/shortcut_events?user_id=eq.${userId}&amount_cents=eq.${value.amountCents}&kind=eq.expense&origin=neq.${notification ? 'notificacion' : 'wallet'}&created_at=gte.${encodeURIComponent(since)}&select=event_id,merchant,bank,occurred_at`);
-        const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(?:bizum|de|a)\b/g, ' ').replace(/[^a-z0-9]/g, '');
-        const merchantKey=s=>norm(String(s??'').replace(/\s+(?:check[ -]?in|wallet)$/i,''));
-        const bankKey=s=>norm(String(s??'').replace(/\s+(?:visa|mastercard|tarjeta).*$/i,''));
-        if (other.some(row => row.occurred_at?.slice(0,10) === value.date && merchantKey(row.merchant) === merchantKey(value.merchant) && bankKey(row.bank) === bankKey(value.bank ?? value.card))) return json(res, 200, { ok: true, duplicate: true, message: 'Este pago ya había llegado por otra vía.', aviso: 'Ya estaba apuntado' });
+        const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+        const other = await supabase(`rest/v1/shortcut_events?user_id=eq.${userId}&amount_cents=eq.${value.amountCents}&kind=eq.expense&created_at=gte.${encodeURIComponent(since)}&select=event_id,merchant,bank,origin,occurred_at`);
+        const words = merchant => plain(String(merchant ?? '').replace(/\s+(?:check[ -]?in|wallet)$/i, '')).replace(/[^a-z0-9?]+/g, ' ').trim().split(/\s+/).filter(w => w && !/^(?:de|del|la|el|los|las|a|en|the|sl|sa|sarl|ltd|store|tienda|shop|\d+)$/.test(w));
+        const sameMerchant = (a, b) => {
+          const x = words(a), y = words(b);
+          if (!x.length || !y.length) return false;
+          const similar = (a, b) => a === b || (a.length === b.length && [...a].filter((c, i) => c !== b[i]).length === 1);
+          const common = x.filter(w => y.some(v => similar(w, v))).length;
+          return common / Math.min(x.length, y.length) >= .75 && (common >= 2 || x.length === 1 && y.length === 1 && x[0] === y[0]);
+        };
+        const bankKey = bank => plain(String(bank ?? '').replace(/\s+(?:visa|mastercard|tarjeta).*$/i, '')).replace(/[^a-z0-9]/g, '');
+        const match = other.find(row => row.occurred_at?.slice(0, 10) === value.date && sameMerchant(row.merchant, value.merchant) && bankKey(row.bank) === bankKey(value.bank ?? value.card));
+        if (match) {
+          const readable = merchant => /[a-z??????]/.test(String(merchant ?? ''));
+          if (notification && match.origin === 'notificacion' && !readable(match.merchant) && readable(value.merchant)) {
+            await supabase(`rest/v1/shortcut_events?user_id=eq.${userId}&event_id=eq.${encodeURIComponent(match.event_id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ merchant: value.merchant }) });
+          }
+          return json(res, 200, { ok: true, duplicate: true, message: 'Este pago ya hab?a llegado por otra v?a.', aviso: 'Ya estaba apuntado' });
+        }
       }
       const bank = value.bank ?? value.card ?? 'Apple Pay';
       const rows = await supabase('rest/v1/shortcut_events', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ event_id: value.eventId, user_id: userId, amount_cents: value.amountCents, merchant: value.merchant, bank, card: value.card, kind: value.kind, direction: value.direction, channel: value.channel, raw_text: value.rawText ?? null, parser: value.parser, origin: notification ? 'notificacion' : 'wallet', occurred_at: `${value.date}T12:00:00Z` }) });
