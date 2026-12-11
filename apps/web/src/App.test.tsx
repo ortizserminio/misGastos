@@ -188,7 +188,7 @@ describe('personal finance workflow',()=>{
   fireEvent.click(screen.getByRole('button',{name:'N26'}));
   fireEvent.click(screen.getByRole('button',{name:'Siguiente'}));
   const writeText=vi.fn(async()=>{});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText}});
-  fireEvent.click(screen.getByRole('button',{name:'Conectar'}));
+  fireEvent.click(screen.getByRole('button',{name:'Crear nuevo'}));
   expect(await screen.findByText(/Código copiado/)).toBeTruthy();
   expect(cloud.createToken).toHaveBeenCalledTimes(1);expect(writeText).toHaveBeenCalledWith('token-personal-123456789012345');
   fireEvent.click(screen.getByRole('button',{name:'Siguiente'}));
