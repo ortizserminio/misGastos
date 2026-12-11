@@ -31,10 +31,12 @@ export const hashToken = token => createHash('sha256').update(token).digest('hex
 // Each user has a personal token; only its SHA-256 is stored in shortcut_tokens.
 async function userFor(req) {
   const header = (req.headers.authorization ?? '').trim();
-  const supplied = /^bearer\s+/i.test(header) ? header.replace(/^bearer\s+/i, '').trim() : header;
+  const supplied = /^bearer\s+/i.test(header) ? header.replace(/^bearer\s+/i, '').trim() : '';
   if (supplied.length < 20 || supplied.length > 200) throw new ApiError(401, 'unauthorized', 'Token no válido.');
-  const rows = await supabase(`rest/v1/shortcut_tokens?token_hash=eq.${hashToken(supplied)}&select=user_id`);
+  const rows = await supabase(`rest/v1/shortcut_tokens?token_hash=eq.${hashToken(supplied)}&select=user_id,token_hash`);
   if (!rows?.length) throw new ApiError(401, 'unauthorized', 'Token no válido.');
+  const count = await supabase('rest/v1/rpc/bump_shortcut_usage', { method: 'POST', body: JSON.stringify({ p_hash: hashToken(supplied), p_limit: 60 }) });
+  if (count < 0) throw new ApiError(429, 'rate_limit', 'Has llegado al l?mite de 60 avisos por hora para este dispositivo.');
   return rows[0].user_id;
 }
 export function input(body) {
@@ -50,7 +52,7 @@ export function input(body) {
   return { amountCents, merchant, bank, card, eventId, date };
 }
 function transaction(row) {
-  return { id: row.event_id, type: row.kind === 'income' ? 'income' : 'expense', amountCents: row.amount_cents, merchant: row.merchant, bank: row.bank ?? '', category: 'Otros', date: row.occurred_at.slice(0, 10), source: 'shortcut', externalId: row.event_id, direction: row.direction ?? (row.kind === 'income' ? 'in' : 'out'), channel: row.channel ?? 'other', status: 'provisional', ...(row.raw_text ? { rawText: row.raw_text } : {}), ...(row.parser ? { parser: row.parser } : {}) };
+  return { id: row.event_id, type: row.kind === 'income' ? 'income' : 'expense', amountCents: row.amount_cents, merchant: row.merchant, bank: row.bank ?? '', category: 'Otros', date: row.occurred_at.slice(0, 10), source: 'shortcut', externalId: row.event_id, direction: row.direction ?? (row.kind === 'income' ? 'in' : 'out'), channel: row.channel ?? 'other', status: 'provisional', ...(row.parser ? { parser: row.parser } : {}) };
 }
 
 // Bank push notifications (any bank, Spanish or English) read by the iOS 27 "notification" automation.
@@ -103,7 +105,13 @@ export const aviso = (kind, amountCents, merchant) => `${kind === 'income' ? 'En
 
 export default async function handler(req, res) {
   try {
+    const requestUrl = new URL(req.url, 'https://misgastos.invalid');
+    if ([...requestUrl.searchParams.keys()].some(key => /token|authorization|access.?key/i.test(key))) throw new ApiError(400, 'token_in_url', 'Envía el token solo en la cabecera Authorization.');
+    if (process.env.VERCEL_ENV === 'production' && req.headers['x-forwarded-proto'] !== 'https') throw new ApiError(403, 'https_required', 'Usa HTTPS para enviar avisos.');
+    if (req.method === 'POST' && Number(req.headers['content-length'] || 0) > 16384) throw new ApiError(413, 'body_too_large', 'El aviso supera 16 KB.');
+    if (req.method === 'POST' && Buffer.byteLength(typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {})) > 16384) throw new ApiError(413, 'body_too_large', 'El aviso supera 16 KB.');
     const userId = await userFor(req);
+    await supabase('rest/v1/rpc/cleanup_shortcut_text', { method: 'POST', body: '{}' });
     const path = new URL(req.url, 'https://misgastos.invalid').pathname;
     if (req.method === 'GET' && path.endsWith('/health')) return json(res, 200, { ok: true, service: 'misGastos' });
     if (req.method === 'POST' && path.endsWith('/shortcut')) {
@@ -113,6 +121,13 @@ export default async function handler(req, res) {
       const hasNotificationText = !blank(body?.titulo) || !blank(body?.subtitulo) || !blank(body?.texto);
       const notification = body?.origen === 'notificacion' || (blank(body?.importe) && hasNotificationText);
       if (blank(body?.importe) && !hasNotificationText && !notification) return json(res, 200, { ok: true, ignored: true, message: 'No ha llegado ningún pago: no se ha apuntado nada.', aviso: '' });
+      if (notification || (typeof body?.app === 'string' && body.app.trim())) {
+        const allowed = ['n26','bbva','trade republic','banco sabadell','sabadell','caixabank','santander','ing','revolut','openbank','wallet','cartera','bankinter','unicaja','abanca','kutxabank','ibercaja','imagin','evo','myinvestor','wise','cajamar','deutsche bank'];
+        const app = String(body?.app ?? '').trim().toLowerCase();
+        const configured = await supabase(`rest/v1/user_data?user_id=eq.${userId}&select=data`);
+        const selected = configured?.[0]?.data?.profile?.shortcutBanks;
+        if (!allowed.includes(app) || (!Array.isArray(selected) || !selected.some(name => String(name).toLowerCase() === app || (['wallet','cartera'].includes(app) && String(name).toLowerCase() === 'wallet/cartera') || (app === 'banco sabadell' && String(name).toLowerCase() === 'sabadell')))) return json(res, 200, { ok: true, ignored: true, message: 'App de banco no seleccionada: no se ha apuntado nada.', aviso: '' });
+      }
       const parsed = notification ? parseNotification(body) : null;
       if (notification && !parsed) return json(res, 200, { ok: true, ignored: true, message: 'Notificación sin movimiento: no se ha apuntado nada.', aviso: '' });
       const value = notification ? { ...parsed, card: null, date: isoDate(body.fecha), rawText: [body.titulo,body.subtitulo,body.texto].filter(Boolean).join('. ').slice(0,4000), parser: `rules:${String(parsed.bank).toLowerCase().replace(/\s+/g,'_')}`, eventId: optional(body.idEvento, 128) ?? `auto-${createHash('sha256').update(`${body.app ?? ''}|${body.titulo ?? ''}|${body.subtitulo ?? ''}|${body.texto ?? ''}|${new Date().toISOString().slice(0, 16)}`).digest('hex').slice(0, 32)}` } : { ...input(body), kind: 'expense', direction: 'out', channel: 'apple_pay', parser: 'rules:wallet' };
