@@ -12,6 +12,9 @@ function mockFetch(routes) {
   const calls = [];
   globalThis.fetch = async (url, options = {}) => {
     const path = url.replace(process.env.SUPABASE_URL + '/', '');
+    if(path==='rest/v1/rpc/bump_shortcut_usage')return new Response('1',{status:200});
+    if(path==='rest/v1/rpc/cleanup_shortcut_text')return new Response(null,{status:204});
+    if(path.startsWith('rest/v1/user_data?'))return new Response(JSON.stringify([{data:{profile:{shortcutBanks:['BBVA','N26']}}}]),{status:200});
     calls.push({ path, method: options.method ?? 'GET', body: options.body ? JSON.parse(options.body) : undefined });
     const route = routes.find(([match]) => path.startsWith(match));
     const [status, body] = route ? route[1](path, options) : [404, { message: 'no route' }];

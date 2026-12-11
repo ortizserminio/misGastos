@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { cents, isoDate, input, parseNotification, aviso } from './shortcut.mjs';
 import handler,{hashToken} from './shortcut.mjs';
 
-test('accepts a personal token without Bearer', async () => {
+test('rejects a personal token without Bearer', async () => {
   const oldFetch=globalThis.fetch,oldUrl=process.env.SUPABASE_URL,oldKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
   process.env.SUPABASE_URL='https://example.test';process.env.SUPABASE_SERVICE_ROLE_KEY='test-key';
   const token='personal-token-123456789012345';
   globalThis.fetch=async url=>{assert.match(String(url),new RegExp(hashToken(token)));return {ok:true,status:200,text:async()=>JSON.stringify([{user_id:'user-1'}])};};
   const res={status(code){this.code=code;return this;},setHeader(){return this;},json(body){this.body=body;return this;}};
-  try{await handler({method:'GET',url:'/api/shortcut/health',headers:{authorization:token}},res);assert.equal(res.code,200);assert.equal(res.body.ok,true);}finally{globalThis.fetch=oldFetch;if(oldUrl===undefined)delete process.env.SUPABASE_URL;else process.env.SUPABASE_URL=oldUrl;if(oldKey===undefined)delete process.env.SUPABASE_SERVICE_ROLE_KEY;else process.env.SUPABASE_SERVICE_ROLE_KEY=oldKey;}
+  try{await handler({method:'GET',url:'/api/shortcut/health',headers:{authorization:token}},res);assert.equal(res.code,401);}finally{globalThis.fetch=oldFetch;if(oldUrl===undefined)delete process.env.SUPABASE_URL;else process.env.SUPABASE_URL=oldUrl;if(oldKey===undefined)delete process.env.SUPABASE_SERVICE_ROLE_KEY;else process.env.SUPABASE_SERVICE_ROLE_KEY=oldKey;}
 });
 
 test('one shortcut routes Wallet, bank notifications and empty payloads', async () => {
@@ -19,6 +19,9 @@ test('one shortcut routes Wallet, bank notifications and empty payloads', async 
   globalThis.fetch=async (url,options={})=>{
     const path=String(url);
     let rows=[];
+    if(path.includes('rpc/bump_shortcut_usage'))return {ok:true,status:200,text:async()=> '1'};
+    if(path.includes('rpc/cleanup_shortcut_text'))return {ok:true,status:204,text:async()=> ''};
+    if(path.includes('user_data?'))return {ok:true,status:200,text:async()=>JSON.stringify([{data:{profile:{shortcutBanks:['BBVA']}}}])};
     if(path.includes('shortcut_tokens?')) rows=[{user_id:'user-1'}];
     else if(options.method==='POST'&&path.endsWith('/shortcut_events')) {
       const row=JSON.parse(options.body);inserted.push(row);rows=[row];

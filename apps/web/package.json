@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5174 --strictPort",
     "build": "tsc -b && vite build && node build-sw.mjs",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "vitest run && node --test api/_shortcut.test.mjs api/_api.test.mjs api/_chat.test.mjs api/_push.test.mjs api/_quotes.test.mjs api/_phase4.test.mjs",
+    "test:watch": "vitest",
+    "test:api": "node --test api/_shortcut.test.mjs api/_api.test.mjs api/_chat.test.mjs api/_push.test.mjs api/_quotes.test.mjs api/_phase4.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.1",
