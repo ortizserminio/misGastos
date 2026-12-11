@@ -145,3 +145,38 @@ test('real N26, Trade Republic and Sabadell notifications preserve direction and
  assert.match(aviso('expense',50,'Bizum enviado'),/^Gasto · −0,50 €/);
  assert.match(aviso('income',12900,'Bizum de IVAN M.F.'),/^Entrada · \+129,00 €/);
 });
+
+
+test('Trade Republic confirmation is ignored in either order; distinct merchants stay separate', async () => {
+  const oldFetch=globalThis.fetch, oldUrl=process.env.SUPABASE_URL, oldKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.SUPABASE_URL='https://example.test'; process.env.SUPABASE_SERVICE_ROLE_KEY='test-key';
+  const confirmation={origen:'notificacion',app:'Trade Republic',titulo:'Confirma el pago',texto:'Por favor confirma el pago online con tu tarjeta: 534,97 ? en UNIVERSIDAD MIGUEL HERNANDEZ'};
+  const payment={origen:'notificacion',app:'Trade Republic',titulo:'Universidad Miguel Hern?ndez De Elche',texto:'Gastaste 534,97 ? en Universidad Miguel Hern?ndez De Elche.'};
+  const uppercase={origen:'notificacion',app:'Trade Republic',titulo:'Pago con tarjeta',texto:'Gastaste 534,97 ? en UNIVERSIDAD MIGUEL HERNANDEZ.'};
+  const send=async body=>{const res={status(code){this.code=code;return this;},setHeader(){return this;},json(value){this.body=value;return this;}};await handler({method:'POST',url:'/api/shortcut',headers:{authorization:'Bearer personal-token-123456789012345'},body},res);return res;};
+  try {
+    assert.equal(parseNotification(confirmation),null);
+    for (const order of [[confirmation,payment],[payment,confirmation],[uppercase,payment]]) {
+      const rows=[];
+      globalThis.fetch=async (url,options={})=>{
+        const path=String(url), method=options.method??'GET'; let result=[];
+        if(path.includes('rpc/bump_shortcut_usage'))return {ok:true,status:200,text:async()=> '1'};
+        if(path.includes('rpc/cleanup_shortcut_text'))return {ok:true,status:204,text:async()=> ''};
+        if(path.includes('shortcut_tokens?'))result=[{user_id:'user-1'}];
+        else if(path.includes('user_data?'))result=[{data:{profile:{shortcutBanks:['Trade Republic']}}}];
+        else if(path.includes('shortcut_events?')&&method==='GET')result=path.includes('amount_cents=eq.')?rows:rows.filter(r=>r.event_id===new URL(path).searchParams.get('event_id')?.slice(3));
+        else if(path.endsWith('/shortcut_events')&&method==='POST'){const row={...JSON.parse(options.body),created_at:new Date().toISOString()};rows.push(row);result=[row];}
+        else if(path.includes('shortcut_events?')&&method==='PATCH'){Object.assign(rows.find(r=>path.includes(encodeURIComponent(r.event_id))),JSON.parse(options.body));}
+        return {ok:true,status:200,text:async()=>JSON.stringify(result)};
+      };
+      const results=[];for(const item of order)results.push(await send(item));
+      if(order.includes(confirmation)) assert.equal(results.find(r=>r.body.ignored)?.code,200);
+      else assert.equal(results[1].body.duplicate,true);
+      assert.equal(rows.length,1);
+      assert.equal(rows[0].amount_cents,53497);
+      assert.equal(rows[0].merchant,'Universidad Miguel Hern?ndez De Elche');
+      const distinct=await send({...payment,titulo:'Librer?a Central',texto:'Gastaste 534,97 ? en Librer?a Central.'});
+      assert.equal(distinct.code,201);assert.equal(rows.length,2);
+    }
+  } finally {globalThis.fetch=oldFetch;if(oldUrl===undefined)delete process.env.SUPABASE_URL;else process.env.SUPABASE_URL=oldUrl;if(oldKey===undefined)delete process.env.SUPABASE_SERVICE_ROLE_KEY;else process.env.SUPABASE_SERVICE_ROLE_KEY=oldKey;}
+});
