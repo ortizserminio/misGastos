@@ -128,7 +128,7 @@ export default async function handler(req, res) {
         const app = String(body?.app ?? '').trim().toLowerCase();
         const configured = await supabase(`rest/v1/user_data?user_id=eq.${userId}&select=data`);
         const selected = configured?.[0]?.data?.profile?.shortcutBanks;
-        if (!allowed.includes(app) || (!Array.isArray(selected) || !selected.some(name => String(name).toLowerCase() === app || (['wallet','cartera'].includes(app) && String(name).toLowerCase() === 'wallet/cartera') || (app === 'banco sabadell' && String(name).toLowerCase() === 'sabadell')))) return json(res, 200, { ok: true, ignored: true, message: 'App de banco no seleccionada: no se ha apuntado nada.', aviso: '' });
+        if (!allowed.includes(app) || (Array.isArray(selected) && selected.length > 0 && !selected.some(name => String(name).toLowerCase() === app || (['wallet','cartera'].includes(app) && String(name).toLowerCase() === 'wallet/cartera') || (app === 'banco sabadell' && String(name).toLowerCase() === 'sabadell')))) return json(res, 200, { ok: true, ignored: true, message: 'App de banco no seleccionada: no se ha apuntado nada.', aviso: '' });
       }
       const parsed = notification ? parseNotification(body) : null;
       if (notification && !parsed) return json(res, 200, { ok: true, ignored: true, message: 'Notificación sin movimiento: no se ha apuntado nada.', aviso: '' });
