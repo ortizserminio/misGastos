@@ -8,3 +8,7 @@ input,select,.primary,.secondary,.file-button{border-radius:var(--radius-s)}
 .small-pill,.status,.import-chip,.set-badge{border-radius:999px}
 .movement{min-height:56px;padding:9px 0}.movement-info strong{font-size:var(--text-body);font-weight:500}.movement-info small{font-size:var(--text-label);color:var(--color-muted)}.movement .amount{margin-left:auto;text-align:right;font-size:var(--text-body);font-variant-numeric:tabular-nums;letter-spacing:0}.movement .income{color:var(--color-positive)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+.round-icon.merchant-logo,.grouped .round-icon.merchant-logo{position:relative;overflow:hidden;border-radius:14px}
+.merchant-logo img{display:block;width:100%;height:100%;object-fit:cover}
+.merchant-logo::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--color-border);pointer-events:none}

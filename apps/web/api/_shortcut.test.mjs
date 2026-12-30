@@ -180,3 +180,36 @@ test('Trade Republic confirmation is ignored in either order; distinct merchants
     }
   } finally {globalThis.fetch=oldFetch;if(oldUrl===undefined)delete process.env.SUPABASE_URL;else process.env.SUPABASE_URL=oldUrl;if(oldKey===undefined)delete process.env.SUPABASE_SERVICE_ROLE_KEY;else process.env.SUPABASE_SERVICE_ROLE_KEY=oldKey;}
 });
+
+test('bank advertising never becomes a movement', () => {
+  const p = (texto, titulo = '') => parseNotification({ app: 'N26', titulo, subtitulo: '', texto });
+  for (const texto of [
+    'Participa antes del 6 de enero para optar a ganar hasta 5.000 € con tus compras. Se aplican términos y condiciones.',
+    'Tienes un préstamo preconcedido de 5.000 €. Pídelo y recibe el ingreso hoy.',
+    'Has recibido una oferta de préstamo de 5.000 €',
+    'Solicita tu préstamo de 3.000 € y recibe el dinero en tu cuenta',
+    'Consigue 50 € por cada compra de tus amigos',
+    'Invita a un amigo y recibirás un abono de 30 €',
+    'Compra de 50 € o más y te devolvemos una parte',
+    'Fracciona tu compra de 120,00 € en Zara en 3 plazos',
+    'Domicilia tu nómina y llévate 300 €',
+    'Paga tus compras a plazos desde 60 €',
+    'Get up to €500 when you sent money abroad',
+  ]) assert.equal(p(texto), null, texto);
+  assert.equal(p('Recibe hasta 5.000 € en tu cuenta', 'Pago de tu préstamo'), null);
+});
+test('real movements survive words that also appear in advertising', () => {
+  const p = texto => parseNotification({ app: 'BBVA', titulo: '', subtitulo: '', texto });
+  for (const [texto, kind, amountCents] of [
+    ['Has pagado 120,00 € en ZARA. Fracciona tu compra en 3 plazos', 'expense', 12000],
+    ['Gastaste 5,00 € en SORTEO NAVIDAD.', 'expense', 500],
+    ['Recibo de préstamo: 230,00 €', 'expense', 23000],
+    ['Se ha abonado tu préstamo de 5.000 € en tu cuenta', 'income', 500000],
+    ['Compra con tarjeta ...1234 de 23,40 EUR en LA OFERTA el 07/12', 'expense', 2340],
+    ['Tu pago de 9,00 € a PROMOCION CULTURAL se ha procesado correctamente.', 'expense', 900],
+    ['Has recibido 5.000 € de JUAN PEREZ', 'income', 500000],
+  ]) { const r = p(texto); assert.equal(r?.kind, kind, texto); assert.equal(r?.amountCents, amountCents, texto); }
+});
+test('a transfer someone else received is money going out', () => {
+  for (const titulo of ['', 'Transferencia enviada']) assert.deepEqual(parseNotification({ app: 'N26', titulo, subtitulo: '', texto: 'Esterly Ortiz Serminio ha recibido tu transferencia de 390 €' }), { kind: 'expense', direction: 'out', channel: 'transfer', amountCents: 39000, merchant: 'Esterly Ortiz Serminio', bank: 'N26' });
+});
