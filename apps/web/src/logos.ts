@@ -9,7 +9,7 @@ export const logoRules:[RegExp,string][]=[
  [/\b(?:chat ?gpt|open ?(?:ai|ia))\b/,'chatgpt'],[/\b(?:anthropic|claude)\b/,'claude'],
  [/\b(?:umh|universidad miguel her(?:nandez)?)\b/,'umh'],
  [/\b(?:corte ?ingles|hipercor)\b/,'corteingles'],[/\b(?:cepsa|moeve)\b/,'cepsa'],[/\b(?:repsol|waylet)\b/,'repsol'],
- [/\bpull *(?:and|&) *bear\b/,'pullandbear'],[/\bh *&? *m\b/,'hm'],[/\bnorth ?face\b/,'northface'],
+ [/\bpull *(?:and|&) *bear\b/,'pullandbear'],[/\bh ?& ?m\b|^hm\b/,'hm'],[/\bnorth ?face\b/,'northface'],
  [/\bmc ?donald['’]?s\b/,'mcdonalds'],[/\bdomino['’]?s\b/,'dominos'],[/\bburger ?king\b/,'burgerking'],
  [/\bhbo ?max\b/,'hbomax'],[/\bjust ?eat\b/,'justeat'],[/\bleroy(?: ?merlin)?\b/,'leroy'],
  [/\bmas ?y ?mas\b/,'masymas'],[/\bmedia ?markt\b/,'mediamarkt'],[/\btrade ?republic\b/,'traderepublic'],

@@ -16,7 +16,7 @@ it.each([
  ['Supermercado Dia','dia'],['Compra Supermercados DIA','dia'],
 ])('%s', (merchant,key)=>expect(logoFor({type:'expense',merchant})).toBe('/logos/'+key+'.webp'));
 
-it.each(['Comida del dia','Parking centro','Orangerie','Tienda de barrio','BPM','Bolton','Mangostán','Pineapple','Steamboat','Ahmed'])('ignores %s',merchant=>{
+it.each(['Comida del dia','Parking centro','Orangerie','Tienda de barrio','BPM','Bolton','Mangostán','Pineapple','Steamboat','Ahmed','Carlos H M'])('ignores %s',merchant=>{
  expect(logoFor({type:'expense',merchant})).toBeUndefined();
 });
 it.each([['N26','n26'],['Trade Republic','traderepublic'],['BBVA','bbva'],['Otra cuenta','ing']])('transfer to %s',(toAccount,key)=>{
