@@ -4,7 +4,7 @@ import {normalizeText} from './merchants';
 const simple=(key:string):[RegExp,string]=>[new RegExp('\\b'+key+'\\b'),key];
 export const logoRules:[RegExp,string][]=[
  [/^bizum\b/,'bizum'],[/\buber ?eats\b/,'ubereats'],[/\bprime ?video\b/,'primevideo'],[/\byou ?tube\b/,'youtube'],
- [/^(?:[a-z0-9]+ *\*+ *)?dia\b|\bsupermercados? dia\b/,'dia'],
+ [/^(?:[a-z0-9]+ *\*+ *)?dia\b(?! del? )|\bsupermercados? dia\b/,'dia'],
  [/\b(?:amazon|amzn)\b/,'amazon'],[/\b(?:apple|itunes)\b/,'apple'],
  [/\b(?:chat ?gpt|open ?(?:ai|ia))\b/,'chatgpt'],[/\b(?:anthropic|claude)\b/,'claude'],
  [/\b(?:umh|universidad miguel her(?:nandez)?)\b/,'umh'],
@@ -24,7 +24,7 @@ export const logoRules:[RegExp,string][]=[
  ].map(simple),
 ];
 function match(value:string){
- const text=normalizeText(value);
+ const text=normalizeText(value.replace(/_/g,' '));
  return logoRules.find(([re])=>re.test(text))?.[1];
 }
 export function logoFor(t:Pick<Transaction,'type'|'merchant'|'toAccount'>):string|undefined{
