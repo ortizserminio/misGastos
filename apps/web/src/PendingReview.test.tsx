@@ -25,3 +25,12 @@ it('excludes undecided own-account transfers from the batch',()=>{
  fireEvent.click(screen.getByRole('button',{name:'Confirmar los 1 del día 9'}));
  expect(onConfirm).toHaveBeenCalledTimes(1);expect(onConfirm.mock.calls[0][0].id).toBe('Gasto');
 });
+
+it('keeps the question mark even when the uncertain name has a logo',()=>{
+ const data=emptyData();data.profile.ownerName='Mango';
+ const doubt={...pending('Mango','2026-12-09',5000),channel:'transfer' as const};
+ const {container}=render(<PendingReview items={[pending('Zara','2026-12-09',100),doubt]} data={data} accounts={['N26']} categories={['Otros']} onConfirm={vi.fn()} onDelete={vi.fn()} onBack={vi.fn()}/>);
+ expect(container.querySelector('.review-badge img')?.getAttribute('src')).toBe('/logos/zara.webp');
+ expect(container.querySelector('.review-badge.doubt')?.textContent).toBe('?');
+ expect(container.querySelectorAll('img')).toHaveLength(1);
+});
