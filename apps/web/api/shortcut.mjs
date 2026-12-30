@@ -64,6 +64,13 @@ const NOT_MOVEMENT = /c[oó]digo|\bcode\b|\botp\b|\bpin\b|verifica|contrase[nñ]
 const INCOME = /recibid|recibir|has cobrado|te (?:ha|han) (?:enviado|mandado|hecho una transferencia|ingresado|devuelto|abonado|pagado)|ingreso|abono|abonad|devoluci[oó]n|devuelt|reembolso|n[oó]mina|intereses|dividendo|\breceived\b|\brefund|you got/i;
 const EXPENSE = /pagad|\bpago\b|pagaste|compra|cargo|cobrad|\bcobro\b|gastad|gastaste|retirada|reintegro|cajero|domiciliaci[oó]n|\brecibo\b|enviad|transferencia (?:realizada|emitida)|suscripci[oó]n|\bspent\b|\bpaid\b|payment|purchase|withdraw|\bsent\b/i;
 const AMOUNT = /([+\-−]\s?)?(?:(?:€|\beur\b)\s?(\d[\d.,']*\d|\d)|(\d[\d.,']*\d|\d)\s?(?:€|\beur\b|\beuros?\b|\?))/i;
+// Advertising: loans, raffles, rewards. It mentions money and purchases, but describes something that could happen.
+const PROMO = /\b(?:participa|sorteo|gana|ganar|ganaras|consigue|conseguir|llevate|invita|recibiras|te regalamos|te devolvemos|solicita(?:lo|r)?|pide(?:lo)?|fracciona(?:lo|r)?|financia(?:cion|lo|r)?|a plazos|en \d+ plazos|aprovecha|descubre|domicilia|oferta|promocion|promo|preconcedid[oa]|preaprobad[oa]|prestamos?|credito|tae|terminos y condiciones|pre-?approved|loan|offer|earn|win|invite|terms apply)\b/;
+// An amount that is a limit or a condition ("hasta 5.000 €", "50 € o más") is never what was paid.
+const LIMIT_BEFORE = /\b(?:hasta|desde|a partir de|maximo de|minimo de|up to|from)(?: (?:un|unos|los))?\s*$/, LIMIT_AFTER = /^\s*(?:o mas|or more)\b/;
+// Wording banks only use once the money has moved; it wins over PROMO (a shop can be called «La Oferta»).
+const MONEY = String.raw`(?:(?:€|\beur\b)\s?\d|\d[\d.,']*\s?(?:€|\?|eur))`;
+const DONE = new RegExp(String.raw`\b(?:(?:has|acabas de) (?:pagado|pagar|enviado|enviar|recibido|recibir|gastado|gastar|cobrado|retirado)|gastaste|pagaste|enviaste|recibiste|you (?:paid|spent|sent|received))\s+(?:(?:un|una|tu)\s+(?:bizum|transferencia|pago)\s+de\s+)?${MONEY}|\bse ha (?:procesado|realizado|efectuado|cargado|cobrado|abonado|ingresado)\b|\bha recibido tu\b|\bte ha(?:n)? (?:enviado|mandado|hecho|ingresado|pagado|devuelto)\b|(?:^|\. )(?:compra|pago|cargo|recibo|adeudo)\b[^€]{0,60}?${MONEY}|(?:^|\s)[-−]\s?${MONEY}`);
 // Where the counterpart's name ends: "… a AMAZON se ha procesado", "… en MERCADONA con tu tarjeta …1234".
 const STOP = /\s(?:(?:por|v[ií]a|mediante|con) (?:bizum|transferencia)|se ha|se han|ha sido|han sido|fue|con (?:tu |la |su )?tarjeta|con apple pay|mediante|el d[ií]a|el \d+|a las \d+|por (?:un )?importe|desde tu|en tu cuenta|v[ií]a|on \d+|with)\b|[.;:!?…](?:\s|$)|,\s|\s[-–—|]\s|\s\(/i;
 // Phrases that describe the movement rather than name who is on the other side.
@@ -89,13 +96,16 @@ export function parseNotification({ app, titulo, subtitulo, texto }) {
   if (!text || NOT_MOVEMENT.test(text) || CONFIRM_PAYMENT.test(plain(text))) return null;
   const amount = text.match(AMOUNT);
   if (!amount) return null;
-  const sign = amount[1]?.trim(), otherReceivesBizum = /ha recibido (?:tu\s+)?(?:bizum\s+de\s+)?\d/iu.test(text) && /bizum/i.test(text), income = otherReceivesBizum ? false : sign ? sign === '+' : INCOME.test(text);
-  if (!sign && !income && !otherReceivesBizum && !EXPENSE.test(text)) return null;
+  if (LIMIT_BEFORE.test(plain(text.slice(0, amount.index))) || LIMIT_AFTER.test(plain(text.slice(amount.index + amount[0].length)))) return null;
+  if (PROMO.test(plain(text)) && !DONE.test(plain(text))) return null;
+  // "Ana ha recibido tu Bizum / tu transferencia": the other person receives, so the money goes out.
+  const sign = amount[1]?.trim(), otherReceives = /ha recibido tu transferencia/i.test(text) || (/ha recibido (?:tu\s+)?(?:bizum\s+de\s+)?\d/iu.test(text) && /bizum/i.test(text)), income = otherReceives ? false : sign ? sign === '+' : INCOME.test(text);
+  if (!sign && !income && !otherReceives && !EXPENSE.test(text)) return null;
   let amountCents;
   try { amountCents = cents(amount[2] ?? amount[3]); } catch { return null; }
   const knownBanks = ['N26','BBVA','Santander','CaixaBank','ING','Revolut','Trade Republic','Openbank','Sabadell','Bankinter','Unicaja','Abanca','Kutxabank','Ibercaja','imagin','EVO','MyInvestor','Wise','Cajamar','Deutsche Bank'];
   const appName=optional(clean(app),100);
-  const bank = appName && /\p{L}/u.test(appName) ? appName : knownBanks.find(name=>new RegExp(`(?<![\\p{L}\\p{N}])${name}(?![\\p{L}\\p{N}])`,'iu').test(text)) ?? 'Banco', who = otherReceivesBizum ? clean(text.match(/(?:^|[. ]+)(?:bizum enviado:\s*)?([\p{L}][\p{L} .'-]{1,60}?)\s+ha recibido/iu)?.[1]) || null : counterpart(text, amount, income, bank);
+  const bank = appName && /\p{L}/u.test(appName) ? appName : knownBanks.find(name=>new RegExp(`(?<![\\p{L}\\p{N}])${name}(?![\\p{L}\\p{N}])`,'iu').test(text)) ?? 'Banco', who = otherReceives ? clean(text.match(/(?:^|[. ]+)(?:(?:bizum|transferencia) enviad[oa][:.]\s*)?([\p{L}][\p{L} .'-]{1,60}?)\s+ha recibido/iu)?.[1]) || null : counterpart(text, amount, income, bank);
   const merchant = /bizum/i.test(text) ? (who ? `Bizum ${income ? 'de' : 'a'} ${who}` : `Bizum ${income ? 'recibido' : 'enviado'}`) : who ?? (/transferencia|transfer/i.test(text) ? `Transferencia ${income ? 'recibida' : 'enviada'}` : bank);
   const channel = /bizum/i.test(text) ? 'bizum' : /apple pay/i.test(text) ? 'apple_pay' : /transferencia|transfer/i.test(text) ? 'transfer' : /retirada|reintegro|cajero|withdraw/i.test(text) ? 'cash' : /domiciliaci[oó]n|recibo/i.test(text) ? 'direct_debit' : /tarjeta|pago|pagad|compra|gastaste|paid|purchase/i.test(text) ? 'card' : 'other';
   return { kind: income ? 'income' : 'expense', direction: income ? 'in' : 'out', channel, amountCents, merchant: optional(merchant, 200) ?? bank, bank };
